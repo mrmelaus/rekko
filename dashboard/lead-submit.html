@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Submit your details · Rekko</title>
+  <link rel="stylesheet" href="../css/main.css" />
+ 
+</head>
+<body class="lead-page">
+
+  <!-- HEADER — minimal, just brand -->
+  <header class="lead-header">
+    <div class="lead-header__logo">rekko</div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="lead-main">
+    <div class="lead-card">
+
+      <!-- STATE: loading -->
+      <div id="state-loading" class="lead-state">
+        <div class="lead-spinner" aria-label="Loading offer details"></div>
+        <p class="lead-loading__text">Loading offer details…</p>
+      </div>
+
+      <!-- STATE: error (invalid / expired link) -->
+      <div id="state-error" class="lead-state" hidden>
+        <div class="lead-error__icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <h1 class="lead-error__title">This link is no longer active</h1>
+        <p class="lead-error__sub" id="error-message">The referral link you followed may have expired or been deactivated.</p>
+      </div>
+
+      <!-- STATE: form -->
+      <div id="state-form" hidden>
+
+        <!-- Referrer identity -->
+        <div class="lead-referrer">
+          <div class="lead-referrer__avatar" id="referrer-avatar" aria-hidden="true">?</div>
+          <div class="lead-referrer__info">
+            <div class="lead-referrer__label">Referred by</div>
+            <div class="lead-referrer__name" id="referrer-name">—</div>
+          </div>
+        </div>
+
+        <!-- Offer title -->
+        <div class="lead-offer">
+          <div class="lead-offer__title" id="offer-title">—</div>
+          <div class="lead-offer__meta" id="offer-meta">—</div>
+        </div>
+
+        <div class="lead-divider"></div>
+
+        <!-- Form -->
+        <form id="lead-form" novalidate>
+
+          <div class="field">
+            <label class="label" for="field-name">Full name <span class="field__required">*</span></label>
+            <input class="input" type="text" id="field-name" name="full_name"
+              placeholder="e.g. Michael Torres"
+              autocomplete="name"
+              required />
+            <div class="field__error" id="error-name" hidden>Please enter your full name</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="field-mobile">Mobile number <span class="field__required">*</span></label>
+            <input class="input" type="tel" id="field-mobile" name="mobile"
+              placeholder="e.g. 0412 345 678"
+              autocomplete="tel"
+              required />
+            <div class="field__error" id="error-mobile" hidden>Please enter a valid Australian mobile number</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="field-email">Email address <span class="field__required">*</span></label>
+            <input class="input" type="email" id="field-email" name="email"
+              placeholder="e.g. michael@email.com"
+              autocomplete="email"
+              required />
+            <div class="field__error" id="error-email" hidden>Please enter a valid email address</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="field-suburb">Suburb <span class="field__required">*</span></label>
+            <input class="input" type="text" id="field-suburb" name="suburb"
+              placeholder="e.g. Surry Hills"
+              autocomplete="address-level2"
+              required />
+            <div class="field__error" id="error-suburb" hidden>Please enter your suburb</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="field-state">State <span class="field__required">*</span></label>
+            <select class="select" id="field-state" name="state" required>
+              <option value="" disabled selected>Select your state</option>
+              <option value="NSW">New South Wales</option>
+              <option value="VIC">Victoria</option>
+              <option value="QLD">Queensland</option>
+              <option value="WA">Western Australia</option>
+              <option value="SA">South Australia</option>
+              <option value="TAS">Tasmania</option>
+              <option value="ACT">Australian Capital Territory</option>
+              <option value="NT">Northern Territory</option>
+            </select>
+            <div class="field__error" id="error-state" hidden>Please select your state</div>
+          </div>
+
+          <!-- Privacy consent -->
+          <div class="lead-consent">
+            <label class="lead-consent__label">
+              <input class="lead-consent__checkbox" type="checkbox" id="field-consent" name="consent" required />
+              <span class="lead-consent__text">
+                I agree that my details will be shared with the referring party in accordance with Rekko's
+                <a href="/privacy" target="_blank" class="lead-consent__link">Privacy Policy</a>
+              </span>
+            </label>
+            <div class="field__error" id="error-consent" hidden>You must agree to continue</div>
+          </div>
+
+          <button class="btn btn-primary btn-full btn-lg" type="submit" id="submit-btn">
+            Submit my details
+          </button>
+
+        </form>
+
+      </div>
+
+      <!-- STATE: thank you -->
+      <div id="state-thankyou" hidden>
+        <div class="lead-thankyou__icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <h1 class="lead-thankyou__title">You're all set</h1>
+        <p class="lead-thankyou__sub" id="thankyou-message">
+          Thanks — your details have been submitted. The referring party will be in touch with you shortly.
+        </p>
+        <div class="lead-thankyou__token">
+          <span class="lead-thankyou__token-label">Reference number</span>
+          <span class="lead-thankyou__token-value" id="lead-token">—</span>
+        </div>
+      </div>
+
+    </div>
+    <div class="lead-pitch">
+        <div class="lead-pitch__heading">A good rekko is worth something.</div>
+        <div class="lead-pitch__sub">
+            Refer people you know. Get paid when they convert.
+            No cold calls. No awkward pitches.
+        </div>
+        <a href="/dashboard/signup.html" class="btn btn-full lead-pitch__btn">
+            Become a Rekkoner →
+        </a>
+    </div>
+    <!-- Rekko attribution -->
+    <div class="lead-footer">
+      Powered by <a href="/" class="lead-footer__link">rekko</a>
+    </div>
+
+  </main>
+
+  <script type="module" src="../js/pages/lead-submit.js"></script>
+
+</body>
+</html>

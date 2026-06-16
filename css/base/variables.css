@@ -1,0 +1,214 @@
+/* ============================================================
+   REKKO — DESIGN TOKENS
+   Single source of truth for all visual decisions.
+   Import this first in every CSS file via main.css.
+   ============================================================ */
+
+:root {
+
+  /* ----------------------------------------------------------
+     TYPOGRAPHY — native system font stacks
+     Mac: SF Pro → Helvetica Neue
+     Windows: Segoe UI → system-ui
+     Android: Roboto
+     Fallback: sans-serif
+  ---------------------------------------------------------- */
+  --font-sans:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+
+  --font-mono:
+    "SF Mono",
+    "Cascadia Code",
+    "Segoe UI Mono",
+    "Roboto Mono",
+    monospace;
+
+  /* ----------------------------------------------------------
+     TYPE SCALE — rem-based, defined once
+     Use these vars everywhere. Never hardcode px font sizes.
+  ---------------------------------------------------------- */
+  --text-xs:   0.6875rem;   /* 11px — labels, legal, micro badges */
+  --text-sm:   0.75rem;     /* 12px — secondary meta, timestamps  */
+  --text-base: 0.875rem;    /* 14px — body, form fields, rows     */
+  --text-md:   1rem;        /* 16px — card titles, tab labels     */
+  --text-lg:   1.125rem;    /* 18px — section headings            */
+  --text-xl:   1.375rem;    /* 22px — page headings               */
+  --text-2xl:  1.75rem;     /* 28px — dashboard stat numbers      */
+  --text-3xl:  2.25rem;     /* 36px — hero / wallet balance       */
+
+  --font-regular: 400;
+  --font-medium:  500;
+
+  --leading-tight:  1.2;
+  --leading-normal: 1.5;
+  --leading-loose:  1.7;
+
+  --tracking-tight:  -0.02em;
+  --tracking-normal:  0;
+  --tracking-wide:    0.04em;
+  --tracking-wider:   0.08em;
+
+  /* ----------------------------------------------------------
+     COLOUR — REKKO BRAND
+     Teal   = I'm offering (master / control / authority)
+     Amber  = I'm referring + all money / earnings
+     Slate  = neutral UI chrome
+  ---------------------------------------------------------- */
+
+  /* Teal ramp */
+  --color-teal-50:  #E1F5EE;
+  --color-teal-100: #9FE1CB;
+  --color-teal-200: #5DCAA5;
+  --color-teal-400: #1D9E75;
+  --color-teal-600: #0F6E56;
+  --color-teal-800: #085041;
+  --color-teal-900: #04342C;
+
+  /* Amber ramp — earnings, referring, money */
+  --color-amber-50:  #FAEEDA;
+  --color-amber-100: #FAC775;
+  --color-amber-200: #EF9F27;
+  --color-amber-400: #BA7517;
+  --color-amber-600: #854F0B;
+  --color-amber-800: #633806;
+  --color-amber-900: #412402;
+
+  /* Slate ramp — neutral chrome, borders, disabled */
+  --color-slate-50:  #F7FAF9;
+  --color-slate-100: #EAEDEC;
+  --color-slate-200: #D3D6D5;
+  --color-slate-400: #9DA3A1;
+  --color-slate-600: #6B7270;
+  --color-slate-800: #3A3F3D;
+  --color-slate-900: #1C2120;
+
+  /* Status colours */
+  --color-success-bg:     #E1F5EE;
+  --color-success-text:   #085041;
+  --color-success-border: #1D9E75;
+
+  --color-warning-bg:     #FAEEDA;
+  --color-warning-text:   #412402;
+  --color-warning-border: #BA7517;
+
+  --color-danger-bg:      #FCEAEA;
+  --color-danger-text:    #5C1A1A;
+  --color-danger-border:  #D94F4F;
+
+  --color-info-bg:        #E6F1FB;
+  --color-info-text:      #0C447C;
+  --color-info-border:    #378ADD;
+
+  /* ----------------------------------------------------------
+     SEMANTIC COLOUR ALIASES
+     Use these in components — not raw ramp values.
+     Makes future theme changes a one-line edit.
+  ---------------------------------------------------------- */
+
+  /* Backgrounds */
+  --bg-page:       #F7FAF9;
+  --bg-surface:    #FFFFFF;
+  --bg-surface-2:  #EAEDEC;
+  --bg-offering:   var(--color-teal-50);
+  --bg-referring:  var(--color-amber-50);
+
+  /* Text */
+  --text-primary:   var(--color-slate-900);
+  --text-secondary: var(--color-slate-600);
+  --text-tertiary:  var(--color-slate-400);
+  --text-inverse:   #FFFFFF;
+  --text-offering:  var(--color-teal-800);
+  --text-referring: var(--color-amber-900);
+  --text-money:     var(--color-amber-900);
+
+  /* Borders */
+  --border-color-subtle:    rgba(0, 0, 0, 0.06);
+  --border-color-default:   rgba(0, 0, 0, 0.10);
+  --border-color-strong:    rgba(0, 0, 0, 0.18);
+  --border-color-offering:  var(--color-teal-400);
+  --border-color-referring: var(--color-amber-400);
+
+  /* Buttons — primary (teal) */
+  --btn-primary-bg:    var(--color-teal-400);
+  --btn-primary-text:  var(--color-teal-50);
+  --btn-primary-hover: var(--color-teal-600);
+
+  /* Buttons — amber (earnings / referring actions) */
+  --btn-amber-bg:    var(--color-amber-400);
+  --btn-amber-text:  var(--color-amber-50);
+  --btn-amber-hover: var(--color-amber-600);
+
+  /* Buttons — ghost */
+  --btn-ghost-bg:       transparent;
+  --btn-ghost-text:     var(--color-slate-800);
+  --btn-ghost-border:   var(--border-color-default);
+  --btn-ghost-hover-bg: var(--color-slate-100);
+
+  /* ----------------------------------------------------------
+     SPACING — 4px base unit
+     Never use magic numbers. Always use these vars.
+  ---------------------------------------------------------- */
+  --space-1:  0.25rem;   /*  4px */
+  --space-2:  0.5rem;    /*  8px */
+  --space-3:  0.75rem;   /* 12px */
+  --space-4:  1rem;      /* 16px */
+  --space-5:  1.25rem;   /* 20px */
+  --space-6:  1.5rem;    /* 24px */
+  --space-8:  2rem;      /* 32px */
+  --space-10: 2.5rem;    /* 40px */
+  --space-12: 3rem;      /* 48px */
+  --space-16: 4rem;      /* 64px */
+
+  /* ----------------------------------------------------------
+     BORDER RADIUS
+  ---------------------------------------------------------- */
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
+  --radius-full: 9999px;
+
+  /* ----------------------------------------------------------
+     SHADOWS — modals and dropdowns only
+  ---------------------------------------------------------- */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.06);
+
+  /* ----------------------------------------------------------
+     TRANSITIONS
+  ---------------------------------------------------------- */
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 350ms ease;
+
+  /* ----------------------------------------------------------
+     LAYOUT
+  ---------------------------------------------------------- */
+  --topbar-height:    52px;
+  --bottomnav-height: 60px;
+  --content-max:      1100px;
+  --panel-padding:    var(--space-5);
+  --card-padding:     var(--space-4) var(--space-5);
+
+  /* ----------------------------------------------------------
+     Z-INDEX SCALE
+  ---------------------------------------------------------- */
+  --z-base:     1;
+  --z-dropdown: 100;
+  --z-topbar:   200;
+  --z-modal:    300;
+  --z-toast:    400;
+  --z-overlay:  500;
+
+  /* ----------------------------------------------------------
+     BORDER SHORTHAND HELPERS
+  ---------------------------------------------------------- */
+  --border:        0.5px solid var(--border-color-default);
+  --border-subtle: 0.5px solid var(--border-color-subtle);
+}

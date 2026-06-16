@@ -1,0 +1,362 @@
+/* ============================================================
+   REKKO — LEAD SUBMISSION PAGE
+   Public facing. Mobile-first. No auth required.
+   Designed for QR code scans — phone screen primary.
+   ============================================================ */
+
+/* ── Page shell ─────────────────────────────────────────────── */
+
+.lead-page {
+  min-height: 100dvh;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header — minimal brand only ────────────────────────────── */
+
+.lead-header {
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-surface);
+  border-bottom: var(--border);
+}
+
+.lead-header__logo {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--color-teal-800);
+  letter-spacing: var(--tracking-tight);
+  user-select: none;
+}
+
+/* ── Main — centred column ───────────────────────────────────── */
+
+.lead-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-6) var(--space-4) var(--space-10);
+}
+
+/* ── Card — the form container ───────────────────────────────── */
+
+.lead-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-surface);
+  border: var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── States — loading / error / form / thankyou ─────────────── */
+
+.lead-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-8) 0;
+  gap: var(--space-3);
+}
+
+/* Loading spinner */
+.lead-spinner {
+  width: 32px;
+  height: 32px;
+  border: 2.5px solid var(--color-teal-100);
+  border-top-color: var(--color-teal-400);
+  border-radius: var(--radius-full);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.lead-loading__text {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* Error state */
+.lead-error__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.lead-error__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead-error__sub {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-loose);
+  max-width: 280px;
+}
+
+/* ── Referrer identity block ─────────────────────────────────── */
+
+.lead-referrer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.lead-referrer__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: var(--tracking-wide);
+}
+
+.lead-referrer__label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  margin-bottom: 2px;
+}
+
+.lead-referrer__name {
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+}
+
+/* ── Offer title block ───────────────────────────────────────── */
+
+.lead-offer {
+  margin-bottom: var(--space-4);
+}
+
+.lead-offer__title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  margin-bottom: var(--space-1);
+}
+
+.lead-offer__meta {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* ── Divider ─────────────────────────────────────────────────── */
+
+.lead-divider {
+  height: 0.5px;
+  background: var(--border-color-default);
+  margin-bottom: var(--space-5);
+}
+
+/* ── Form fields ─────────────────────────────────────────────── */
+
+.field__required {
+  color: var(--color-danger-text);
+  margin-left: 2px;
+}
+
+/* ── Privacy consent ─────────────────────────────────────────── */
+
+.lead-consent {
+  margin-bottom: var(--space-5);
+}
+
+.lead-consent__label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.lead-consent__checkbox {
+  width: 18px;
+  height: 18px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  accent-color: var(--color-teal-400);
+  flex-shrink: 0;
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+.lead-consent__text {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-loose);
+}
+
+.lead-consent__link {
+  color: var(--color-teal-600);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lead-consent__link:hover { color: var(--color-teal-800); }
+
+/* ── Thank you state ─────────────────────────────────────────── */
+
+.lead-thankyou__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-4);
+}
+
+.lead-thankyou__title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+  text-align: center;
+  margin-bottom: var(--space-3);
+}
+
+.lead-thankyou__sub {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  line-height: var(--leading-loose);
+  text-align: center;
+  margin-bottom: var(--space-5);
+}
+
+.lead-thankyou__token {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--bg-page);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  text-align: center;
+}
+
+.lead-thankyou__token-label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+}
+
+.lead-thankyou__token-value {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-wide);
+}
+
+/* ── Footer attribution ──────────────────────────────────────── */
+
+.lead-footer {
+  margin-top: var(--space-6);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.lead-footer__link {
+  color: var(--color-teal-600);
+  font-weight: var(--font-medium);
+}
+
+/* ── Submit button loading state ─────────────────────────────── */
+
+.btn--loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ── Desktop refinement ──────────────────────────────────────── */
+
+@media (min-width: 640px) {
+  .lead-main {
+    padding-top: var(--space-12);
+  }
+
+  .lead-card {
+    padding: var(--space-8);
+  }
+}
+
+/* ── Rekko pitch block ───────────────────────────────────────── */
+
+.lead-pitch {
+  width: 100%;
+  max-width: 480px;
+  margin-top: var(--space-4);
+  background: var(--color-teal-50);
+  border: none;
+  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.lead-pitch__heading {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--color-teal-800);
+  margin-bottom: var(--space-2);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead-pitch__sub {
+  font-size: var(--text-sm);
+  color: var(--color-teal-600);
+  line-height: var(--leading-loose);
+  margin-bottom: var(--space-4);
+}
+
+.lead-pitch__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--color-teal-800);
+  border: 1.5px solid var(--color-teal-600);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-6);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  width: auto;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.lead-pitch__btn:hover {
+  background: var(--color-teal-100);
+}

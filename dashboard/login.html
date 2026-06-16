@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in · Rekko</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  
+</head>
+<body class="auth-page">
+
+  <main class="auth-main">
+
+    <!-- LOGO -->
+    <div class="auth-logo">rekko</div>
+
+    <!-- OFFER CONTEXT — shown when arriving via invite link -->
+    <div class="auth-invite" id="invite-banner" hidden>
+      <div class="auth-invite__icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/>
+          <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+          <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+        </svg>
+      </div>
+      <div class="auth-invite__text">
+        <span class="auth-invite__label">You've been invited to promote</span>
+        <span class="auth-invite__offer" id="invite-offer-title">—</span>
+      </div>
+    </div>
+
+    <!-- LOGIN CARD -->
+    <div class="auth-card">
+
+      <div class="auth-card__header">
+        <h1 class="auth-card__title">Welcome back</h1>
+        <p class="auth-card__sub">Log in to your Rekko account</p>
+      </div>
+
+      <form id="login-form" novalidate>
+
+        <div class="field">
+          <label class="label" for="field-email">Email address</label>
+          <input class="input" type="email" id="field-email" name="email"
+            placeholder="you@email.com"
+            autocomplete="email"
+            required />
+          <div class="field__error" id="error-email" hidden>Please enter a valid email address</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="field-password">
+            Password
+            <a href="forgot-password.html" class="auth-forgot">Forgot password?</a>
+          </label>
+          <input class="input" type="password" id="field-password" name="password"
+            placeholder="Your password"
+            autocomplete="current-password"
+            required />
+          <div class="field__error" id="error-password" hidden>Please enter your password</div>
+        </div>
+
+        <!-- General error — wrong credentials etc -->
+        <div class="auth-error" id="auth-error" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="auth-error-message">Incorrect email or password</span>
+        </div>
+
+        <button class="btn btn-primary btn-full btn-lg" type="submit" id="submit-btn">
+          Log in
+        </button>
+
+      </form>
+
+      <div class="auth-card__footer">
+        Don't have an account?
+        <a href="signup.html" class="auth-card__footer-link" id="signup-link">Sign up free →</a>
+      </div>
+
+    </div>
+
+    <!-- REKKO ATTRIBUTION -->
+    <div class="auth-footer">
+      <a href="/" class="auth-footer__link">rekko</a>
+      · A good rekko is worth something.
+    </div>
+
+  </main>
+
+  <script type="module" src="../js/pages/login.js"></script>
+
+</body>
+</html>

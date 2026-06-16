@@ -1,0 +1,53 @@
+/* ============================================================
+   REKKO — LAYOUT
+   ============================================================ */
+
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-page);
+}
+
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+}
+
+/* Accounts for fixed topbar */
+.main {
+  flex: 1;
+  padding-top: calc(var(--topbar-height) + 47.5px);
+  padding-bottom: var(--space-8);
+}
+
+/* On mobile also clear the bottom nav */
+@media (max-width: 768px) {
+  .main {
+    padding-bottom: calc(var(--bottomnav-height) + var(--space-4));
+  }
+}
+
+/* Flex utilities */
+.flex            { display: flex; }
+.flex-col        { flex-direction: column; }
+.items-center    { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center  { justify-content: center; }
+.gap-2  { gap: var(--space-2); }
+.gap-3  { gap: var(--space-3); }
+.gap-4  { gap: var(--space-4); }
+.gap-6  { gap: var(--space-6); }
+
+/* Spacing utilities */
+.mt-2 { margin-top: var(--space-2); }
+.mt-4 { margin-top: var(--space-4); }
+.mt-6 { margin-top: var(--space-6); }
+.mb-2 { margin-bottom: var(--space-2); }
+.mb-4 { margin-bottom: var(--space-4); }
+.p-4  { padding: var(--space-4); }
+.p-5  { padding: var(--space-5); }
+.px-4 { padding-inline: var(--space-4); }
+.py-3 { padding-block: var(--space-3); }

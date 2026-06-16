@@ -1,0 +1,95 @@
+/* ============================================================
+   REKKO — BUTTONS
+   .btn                base — required on all buttons
+   .btn-primary        teal — main CTA
+   .btn-amber          amber — referring / earning actions
+   .btn-ghost          outlined — secondary actions
+   .btn-danger         destructive
+   .btn-sm / .btn-lg   size modifiers
+   .btn-full           full width
+   .btn-icon           icon-only square
+   ============================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  font-family: var(--font-sans);
+  line-height: var(--leading-tight);
+  border-radius: var(--radius-md);
+  border: 0.5px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.btn:active   { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Primary — teal */
+.btn-primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--btn-primary-bg);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+}
+
+/* Amber — referring / earning actions */
+.btn-amber {
+  background: var(--btn-amber-bg);
+  color: var(--btn-amber-text);
+  border-color: var(--btn-amber-bg);
+}
+.btn-amber:hover:not(:disabled) {
+  background: var(--btn-amber-hover);
+  border-color: var(--btn-amber-hover);
+}
+
+/* Ghost — outlined */
+.btn-ghost {
+  background: var(--btn-ghost-bg);
+  color: var(--btn-ghost-text);
+  border-color: var(--btn-ghost-border);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--btn-ghost-hover-bg);
+}
+
+/* Danger */
+.btn-danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+}
+
+/* Sizes */
+.btn-sm {
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.btn-lg {
+  font-size: var(--text-md);
+  padding: var(--space-3) var(--space-8);
+  border-radius: var(--radius-lg);
+}
+
+.btn-full { width: 100%; }
+
+.btn-icon {
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+}

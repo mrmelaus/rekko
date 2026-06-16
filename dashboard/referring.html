@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I'm Referring · Rekko</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/sections/referring.css" />
+</head>
+<body class="page">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar__logo">rekko</div>
+    <div class="topbar__right">
+      <div class="wallet-chip" onclick="window.location.href='referring.html'">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+          <line x1="12" y1="12" x2="12" y2="16"/>
+          <line x1="10" y1="14" x2="14" y2="14"/>
+        </svg>
+        <span id="wallet-balance">$0</span>
+      </div>
+      <div class="avatar" id="user-avatar">SJ</div>
+    </div>
+  </header>
+
+  <!-- TAB BAR -->
+  <nav class="tab-bar" aria-label="Main navigation">
+    <div class="tab-item" data-tab="dashboard" onclick="window.location.href='index.html'">Dashboard</div>
+    <div class="tab-item tab-item--active-referring" data-tab="referring">I'm referring</div>
+    <div class="tab-item" data-tab="offering" onclick="window.location.href='offering.html'">I'm offering</div>
+    <div class="tab-item" data-tab="settings" onclick="window.location.href='settings.html'">Settings</div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main ref-main">
+    <div class="container">
+
+      <!-- SECTION 1 — SUMMARY -->
+      <div class="ref-summary">
+        <div class="ref-summary__grid">
+          <div class="ref-stat-card">
+            <div class="ref-stat-card__label">Promoting</div>
+            <div class="ref-stat-card__value" id="sum-promoting">—</div>
+          </div>
+          <div class="ref-stat-card">
+            <div class="ref-stat-card__label">Pending</div>
+            <div class="ref-stat-card__value" id="sum-pending">—</div>
+          </div>
+          <div class="ref-stat-card">
+            <div class="ref-stat-card__label">Wallet balance</div>
+            <div class="ref-stat-card__value" id="sum-wallet">—</div>
+          </div>
+          <div class="ref-stat-card">
+            <div class="ref-stat-card__label">Total earned</div>
+            <div class="ref-stat-card__value text-money" id="sum-earned">—</div>
+          </div>
+        </div>
+        <div class="ref-summary__withdraw" id="withdraw-row">
+          <div class="ref-summary__withdraw-left">
+            <span class="ref-summary__withdraw-label">Available to withdraw</span>
+            <span class="ref-summary__withdraw-amount" id="withdraw-amount">—</span>
+          </div>
+          <button class="btn btn-amber btn-sm" id="withdraw-btn">Withdraw funds →</button>
+        </div>
+      </div>
+
+      <!-- SECTION 2 — FILTERS & LIST -->
+      <div class="ref-list-header">
+        <div class="ref-list-filters">
+          <button class="ref-filter ref-filter--active" data-filter="all">All</button>
+          <button class="ref-filter" data-filter="active">Active</button>
+          <button class="ref-filter" data-filter="inactive">Inactive</button>
+        </div>
+      </div>
+
+      <!-- Promotion cards -->
+      <div id="promo-list"></div>
+
+      <!-- Empty -->
+      <div id="promo-empty" class="ref-empty" hidden>
+        <div class="ref-empty__icon" aria-hidden="true">🤝</div>
+        <div class="ref-empty__title">Not promoting any offers yet</div>
+        <div class="ref-empty__sub">Ask someone to share their Rekko offer invite link with you to get started.</div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- WITHDRAW MODAL -->
+  <div class="modal-backdrop" id="modal-withdraw">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Withdraw funds</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <div class="field">
+        <label class="label" for="withdraw-input">Amount to withdraw</label>
+        <input class="input" type="number" id="withdraw-input" placeholder="0.00" />
+        <div class="field__hint" id="withdraw-hint">Minimum $20 · Fee: $3.00</div>
+      </div>
+      <div class="ref-withdraw-summary">
+        <div class="ref-withdraw-summary__row">
+          <span>You'll receive</span>
+          <span class="text-money" id="withdraw-receive">—</span>
+        </div>
+        <div class="ref-withdraw-summary__row">
+          <span>Bank account</span>
+          <span>ANZ ••••4521 <a href="settings.html" class="ref-link">Change</a></span>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button class="btn btn-amber" id="confirm-withdraw-btn">Confirm withdrawal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="ref-toast" id="ref-toast" hidden></div>
+
+  <script type="module" src="../js/pages/referring.js"></script>
+
+</body>
+</html>

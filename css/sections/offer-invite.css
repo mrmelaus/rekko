@@ -1,0 +1,309 @@
+/* ============================================================
+   REKKO — OFFER INVITE PAGE
+   What Jack sees when scanning Sarah's recruiter code.
+   Mobile-first. Centred column. Max 480px.
+   ============================================================ */
+
+/* ── States ──────────────────────────────────────────────────── */
+
+.invite-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-8) 0;
+  gap: var(--space-3);
+}
+
+.invite-error__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.invite-error__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+}
+
+.invite-error__sub {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-loose);
+  max-width: 280px;
+}
+
+/* ── Invite card ─────────────────────────────────────────────── */
+
+.invite-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-surface);
+  border: var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── Master identity ─────────────────────────────────────────── */
+
+.invite-master {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.invite-master__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: var(--tracking-wide);
+}
+
+.invite-master__info {
+  flex: 1;
+}
+
+.invite-master__label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  margin-bottom: 2px;
+}
+
+.invite-master__name {
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+}
+
+.invite-master__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--color-teal-50);
+  color: var(--color-teal-700);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+/* ── Divider ─────────────────────────────────────────────────── */
+
+.invite-divider {
+  height: 0.5px;
+  background: var(--border-color-default);
+  margin: var(--space-4) 0;
+}
+
+/* ── Offer details ───────────────────────────────────────────── */
+
+.invite-offer {
+  margin-bottom: var(--space-4);
+}
+
+.invite-offer__label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  margin-bottom: var(--space-1);
+}
+
+.invite-offer__title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  margin-bottom: var(--space-1);
+}
+
+.invite-offer__meta {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* ── Payout rows — the motivation ───────────────────────────── */
+
+.invite-payouts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.invite-payout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--bg-referring);
+  border: 0.5px solid rgba(186, 117, 23, 0.2);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.invite-payout__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--color-amber-100);
+  color: var(--color-amber-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.invite-payout__info {
+  flex: 1;
+}
+
+.invite-payout__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-amber-900);
+}
+
+.invite-payout__sub {
+  font-size: var(--text-xs);
+  color: var(--color-amber-600);
+  margin-top: 2px;
+}
+
+.invite-payout__amount {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  color: var(--text-money);
+  letter-spacing: var(--tracking-tight);
+  flex-shrink: 0;
+}
+
+/* ── Coverage + window meta row ─────────────────────────────── */
+
+.invite-meta-row {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.invite-meta-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* ── CTA block ───────────────────────────────────────────────── */
+
+.invite-cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invite-cta__heading {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+}
+
+.invite-cta__sub {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-loose);
+}
+
+.invite-cta__login {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.invite-cta__login-link {
+  color: var(--color-teal-600);
+  font-weight: var(--font-medium);
+  margin-left: var(--space-1);
+  transition: color var(--transition-fast);
+}
+
+.invite-cta__login-link:hover { color: var(--color-teal-800); }
+
+/* ── Lead path — submit instead ─────────────────────────────── */
+
+.invite-lead-path {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  padding: var(--space-3) 0;
+}
+
+.invite-lead-path__text {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+.invite-lead-path__link {
+  color: var(--color-teal-600);
+  font-weight: var(--font-medium);
+  transition: color var(--transition-fast);
+}
+
+.invite-lead-path__link:hover { color: var(--color-teal-800); }
+
+/* ── Pitch block ─────────────────────────────────────────────── */
+
+.invite-pitch {
+  width: 100%;
+  max-width: 480px;
+  background: var(--color-teal-50);
+  border: 0.5px solid rgba(29, 158, 117, 0.2);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.invite-pitch__slogan {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--color-teal-800);
+  margin-bottom: var(--space-2);
+  letter-spacing: var(--tracking-tight);
+}
+
+.invite-pitch__sub {
+  font-size: var(--text-sm);
+  color: var(--color-teal-600);
+  line-height: var(--leading-loose);
+}
+
+/* ── Desktop refinement ──────────────────────────────────────── */
+
+@media (min-width: 640px) {
+  .auth-main { padding-top: var(--space-10); }
+  .invite-card { padding: var(--space-8); }
+}

@@ -1,0 +1,38 @@
+/* ============================================================
+   REKKO — MAIN CSS ENTRY POINT
+   Import order matters. Base first, then components, then sections.
+   Import this single file in every HTML page.
+   ============================================================ */
+
+/* 1. Tokens — must be first, everything else references these */
+@import './base/variables.css';
+
+/* 2. Reset — normalise browser defaults */
+@import './base/reset.css';
+
+/* 3. Typography utilities */
+@import './base/typography.css';
+
+/* 4. Layout utilities */
+@import './base/layout.css';
+
+/* 5. Components — reusable atoms */
+@import './components/buttons.css';
+@import './components/inputs.css';
+@import './components/cards.css';
+@import './components/badges.css';
+@import './components/tabs.css';
+@import './components/modals.css';
+@import './components/notifications.css';
+
+/* 6. Sections — page-specific compositions */
+@import './sections/topbar.css';
+@import './sections/dashboard.css';
+@import './sections/offering.css';
+@import './sections/referring.css';
+@import './sections/lead-submit.css';
+@import './sections/offer-invite.css';
+@import './sections/offering-detail.css';
+
+
+@import './auth/auth.css';

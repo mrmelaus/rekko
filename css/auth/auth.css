@@ -1,0 +1,248 @@
+/* ============================================================
+   REKKO — AUTH PAGES
+   Shared styles for login.html, signup.html, offer-invite.html
+   forgot-password.html
+   ============================================================ */
+
+/* ── Page shell ─────────────────────────────────────────────── */
+
+.auth-page {
+  min-height: 100dvh;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Main — centred column ───────────────────────────────────── */
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+  gap: var(--space-4);
+}
+
+/* ── Logo ────────────────────────────────────────────────────── */
+
+.auth-logo {
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--color-teal-800);
+  letter-spacing: var(--tracking-tight);
+  user-select: none;
+  margin-bottom: var(--space-2);
+}
+
+/* ── Invite banner ───────────────────────────────────────────── */
+
+.auth-invite {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-teal-50);
+  border: 0.5px solid rgba(29, 158, 117, 0.25);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.auth-invite__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-invite__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.auth-invite__label {
+  font-size: var(--text-xs);
+  color: var(--color-teal-600);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+}
+
+.auth-invite__offer {
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--color-teal-800);
+}
+
+/* ── Auth card ───────────────────────────────────────────────── */
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg-surface);
+  border: var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-card__header {
+  margin-bottom: var(--space-5);
+}
+
+.auth-card__title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+  margin-bottom: var(--space-1);
+}
+
+.auth-card__sub {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* ── Forgot password link — sits inside label ────────────────── */
+
+.auth-forgot {
+  font-size: var(--text-xs);
+  color: var(--color-teal-600);
+  float: right;
+  font-weight: var(--font-regular);
+  transition: color var(--transition-fast);
+}
+
+.auth-forgot:hover { color: var(--color-teal-800); }
+
+/* ── General auth error ──────────────────────────────────────── */
+
+.auth-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border: 0.5px solid var(--color-danger-border);
+}
+
+/* ── Card footer — sign up / log in link ─────────────────────── */
+
+.auth-card__footer {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.auth-card__footer-link {
+  color: var(--color-teal-600);
+  font-weight: var(--font-medium);
+  margin-left: var(--space-1);
+  transition: color var(--transition-fast);
+}
+
+.auth-card__footer-link:hover { color: var(--color-teal-800); }
+
+/* ── Page footer ─────────────────────────────────────────────── */
+
+.auth-footer {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.auth-footer__link {
+  color: var(--color-teal-600);
+  font-weight: var(--font-medium);
+}
+
+/* ── Loading state on submit button ─────────────────────────── */
+
+.btn--loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ── Signup steps (used in signup.html) ──────────────────────── */
+
+.auth-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.auth-step {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-slate-200);
+  transition: background var(--transition-fast);
+}
+
+.auth-step--active  { background: var(--color-teal-400); width: 20px; }
+.auth-step--done    { background: var(--color-teal-200); }
+
+/* ── Step navigation ─────────────────────────────────────────── */
+
+.auth-nav {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.auth-nav--end { justify-content: flex-end; }
+.auth-nav--split { justify-content: space-between; }
+
+/* ── Done / success state ────────────────────────────────────── */
+
+.auth-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-6) 0;
+  gap: var(--space-3);
+}
+
+.auth-done__icon {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.auth-done__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+}
+
+.auth-done__sub {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  line-height: var(--leading-loose);
+  max-width: 280px;
+}

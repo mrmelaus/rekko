@@ -1,0 +1,78 @@
+/* ============================================================
+   REKKO — TABS & PILLS (shared component)
+   Page-level tab bar lives in sections/dashboard.css.
+   These are reusable tab patterns for inner content areas.
+   ============================================================ */
+
+.tabs {
+  display: flex;
+  border-bottom: var(--border);
+  background: var(--bg-surface);
+  padding-inline: var(--panel-padding);
+  gap: 0;
+}
+
+.tab {
+  font-size: var(--text-base);
+  font-weight: var(--font-regular);
+  color: var(--text-secondary);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+  margin-bottom: -0.5px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.tab:hover { color: var(--text-primary); }
+
+.tab--active-offering {
+  color: var(--text-offering);
+  border-bottom-color: var(--color-teal-400);
+  font-weight: var(--font-medium);
+}
+
+.tab--active-referring {
+  color: var(--text-referring);
+  border-bottom-color: var(--color-amber-400);
+  font-weight: var(--font-medium);
+}
+
+.tab--active-neutral {
+  color: var(--text-primary);
+  border-bottom-color: var(--color-slate-400);
+  font-weight: var(--font-medium);
+}
+
+/* Pills — inner content toggles */
+.pills {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.pill {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-full);
+  border: var(--border);
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.pill--offering {
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+  border-color: var(--color-teal-400);
+}
+
+.pill--referring {
+  background: var(--color-amber-400);
+  color: var(--color-amber-50);
+  border-color: var(--color-amber-400);
+}

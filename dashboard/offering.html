@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I'm Offering · Rekko</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/sections/offering.css" />
+</head>
+<body class="page">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar__logo">rekko</div>
+    <div class="topbar__right">
+      <div class="wallet-chip" onclick="window.location.href='referring.html'">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+          <line x1="12" y1="12" x2="12" y2="16"/>
+          <line x1="10" y1="14" x2="14" y2="14"/>
+        </svg>
+        <span id="wallet-balance">$0</span>
+      </div>
+      <div class="avatar" id="user-avatar">SJ</div>
+    </div>
+  </header>
+
+  <!-- TAB BAR -->
+  <nav class="tab-bar" aria-label="Main navigation">
+    <div class="tab-item" data-tab="dashboard" onclick="window.location.href='index.html'">Dashboard</div>
+    <div class="tab-item" data-tab="referring" onclick="window.location.href='referring.html'">I'm referring</div>
+    <div class="tab-item tab-item--active-offering" data-tab="offering">I'm offering</div>
+    <div class="tab-item" data-tab="settings" onclick="window.location.href='settings.html'">Settings</div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main off-main">
+    <div class="container">
+
+      <!-- SECTION 1 — SUMMARY (now inside main) -->
+      <div class="off-summary">
+        <div class="off-summary__grid">
+          <div class="off-stat-card">
+            <div class="off-stat-card__label">Active offers</div>
+            <div class="off-stat-card__value" id="sum-active">—</div>
+          </div>
+          <div class="off-stat-card">
+            <div class="off-stat-card__label">Total leads received</div>
+            <div class="off-stat-card__value" id="sum-leads">—</div>
+          </div>
+          <div class="off-stat-card">
+            <div class="off-stat-card__label">Referrers</div>
+            <div class="off-stat-card__value" id="sum-referrers">—</div>
+          </div>
+          <div class="off-stat-card">
+            <div class="off-stat-card__label">Total paid out</div>
+            <div class="off-stat-card__value text-money" id="sum-paidout">—</div>
+          </div>
+        </div>
+        <div class="off-summary__tier">
+          <div class="off-summary__tier-left">
+            <span class="off-summary__tier-label">Offer usage</span>
+            <span class="off-summary__tier-value" id="sum-tier">—</span>
+            <span class="off-summary__tier-plan" id="sum-plan">Free tier</span>
+          </div>
+          <a href="settings.html?section=subscription"
+             class="off-summary__tier-upgrade" id="sum-upgrade">
+            Upgrade to Pro for 5 offers →
+          </a>
+        </div>
+      </div>
+
+      <!-- SECTION 2 — OFFER LIST -->
+      <div class="off-list-header">
+        <div class="off-list-filters">
+          <button class="offering-filter offering-filter--active" data-filter="all">All</button>
+          <button class="offering-filter" data-filter="active">Active</button>
+          <button class="offering-filter" data-filter="inactive">Inactive</button>
+        </div>
+        <button class="btn btn-primary btn-sm" id="open-create-offer">+ Create offer</button>
+      </div>
+
+      <!-- Offer cards -->
+      <div id="offer-list"></div>
+
+      <!-- Empty -->
+      <div id="offer-empty" class="off-empty" hidden>
+        <div class="off-empty__icon" aria-hidden="true">📋</div>
+        <div class="off-empty__title">No offers yet</div>
+        <div class="off-empty__sub">Create your first offer to start receiving referrals.</div>
+        <button class="btn btn-primary btn-sm" id="open-create-offer-empty">Create your first offer</button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- CONFIRM CONVERSION MODAL -->
+  <div class="modal-backdrop" id="modal-confirm">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Confirm conversion</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <div class="off-modal-lead" id="modal-lead-info"></div>
+      <div class="field" style="margin-top:var(--space-4);">
+        <label class="label" for="conversion-notes">Notes (optional)</label>
+        <textarea class="textarea" id="conversion-notes"
+          placeholder="e.g. Loan settled 15 Jan 2025, $480k loan amount"></textarea>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button class="btn btn-primary" id="confirm-conversion-btn">Confirm conversion</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEACTIVATE MODAL -->
+  <div class="modal-backdrop" id="modal-deactivate">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Deactivate this offer?</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);">
+        This offer will stop accepting new leads immediately. Existing leads in the pipeline will continue to process. This action cannot be undone.
+      </p>
+      <div class="modal__footer">
+        <button class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button class="btn btn-danger" id="confirm-deactivate-btn">Deactivate offer</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TOAST -->
+  <div class="off-toast" id="off-toast" hidden></div>
+
+  <!-- DRAWER BACKDROP -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <!-- CREATE OFFER DRAWER -->
+  <aside class="co-drawer" id="co-drawer" aria-label="Create offer">
+
+    <div class="co-drawer__header">
+      <div class="co-drawer__title">Create offer</div>
+      <button class="co-drawer__close" id="co-drawer-close" aria-label="Close">&#x2715;</button>
+    </div>
+
+    <div class="co-drawer__body">
+
+      <!-- SECTION 1 — OFFER INFO -->
+      <div class="co-section">
+        <div class="co-section__label">Offer info</div>
+
+        <div class="field">
+          <label class="label" for="co-title">Offer title <span class="field__required">*</span></label>
+          <input class="input" type="text" id="co-title" placeholder="e.g. Home Loan Pre-Approval" />
+          <div class="field__error" id="co-err-title" hidden>Please enter an offer title</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="co-industry">Industry <span class="field__required">*</span></label>
+          <select class="select" id="co-industry">
+            <option value="" disabled selected>Select industry</option>
+            <optgroup label="Core">
+              <option value="mortgage">Mortgage Broking</option>
+              <option value="real_estate">Real Estate Sales</option>
+              <option value="solar">Solar Installation</option>
+              <option value="financial_planning">Financial Planning</option>
+              <option value="conveyancing">Conveyancing</option>
+              <option value="property_management">Property Management</option>
+              <option value="home_building">Home Building</option>
+              <option value="earthmoving">Earthmoving Equipment</option>
+            </optgroup>
+            <optgroup label="Extended">
+              <option value="insurance">Insurance</option>
+              <option value="accounting">Accounting and Bookkeeping</option>
+              <option value="legal">Legal Services</option>
+              <option value="trades">Construction Trades</option>
+              <option value="it">IT Support and Managed Services</option>
+              <option value="automotive">Automotive</option>
+              <option value="allied_health">Allied Health</option>
+              <option value="car_finance">Car Finance and Personal Loans</option>
+              <option value="other">Other</option>
+            </optgroup>
+          </select>
+          <div class="field__error" id="co-err-industry" hidden>Please select an industry</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="co-trigger">What counts as a conversion <span class="field__required">*</span></label>
+          <select class="select" id="co-trigger">
+            <option value="" disabled selected>Select conversion type</option>
+            <option value="appointment">Appointment booked</option>
+            <option value="contract">Contract signed</option>
+            <option value="settlement">Loan settled</option>
+            <option value="install">Install completed</option>
+            <option value="engagement">Engagement letter signed</option>
+            <option value="purchase">Purchase or hire agreement</option>
+            <option value="custom">Custom</option>
+          </select>
+          <div class="field__error" id="co-err-trigger" hidden>Please select a conversion type</div>
+        </div>
+      </div>
+
+      <!-- SECTION 2 — LEAD FORM -->
+      <div class="co-section">
+        <div class="co-section__label">Lead form</div>
+        <div class="co-section__sub">Fields shown on the form your referrers share with leads. Core fields are always included.</div>
+
+        <div class="co-form-fields">
+          <div class="co-form-field co-form-field--locked">
+            <div class="co-form-field__name">Full name</div>
+            <span class="co-form-field__badge">Always on</span>
+          </div>
+          <div class="co-form-field co-form-field--locked">
+            <div class="co-form-field__name">Mobile number</div>
+            <span class="co-form-field__badge">Always on</span>
+          </div>
+          <div class="co-form-field co-form-field--locked">
+            <div class="co-form-field__name">Email address</div>
+            <span class="co-form-field__badge">Always on</span>
+          </div>
+          <div class="co-form-field co-form-field--locked">
+            <div class="co-form-field__name">Suburb and state</div>
+            <span class="co-form-field__badge">Always on</span>
+          </div>
+          <div class="co-form-field">
+            <div class="co-form-field__name">Loan amount</div>
+            <label class="co-toggle"><input type="checkbox" data-field="loan_amount" /><span class="co-toggle__track"></span></label>
+          </div>
+          <div class="co-form-field">
+            <div class="co-form-field__name">Property value</div>
+            <label class="co-toggle"><input type="checkbox" data-field="property_value" /><span class="co-toggle__track"></span></label>
+          </div>
+          <div class="co-form-field">
+            <div class="co-form-field__name">Budget</div>
+            <label class="co-toggle"><input type="checkbox" data-field="budget" /><span class="co-toggle__track"></span></label>
+          </div>
+          <div class="co-form-field">
+            <div class="co-form-field__name">Employment status</div>
+            <label class="co-toggle"><input type="checkbox" data-field="employment" /><span class="co-toggle__track"></span></label>
+          </div>
+          <div class="co-form-field">
+            <div class="co-form-field__name">Additional notes</div>
+            <label class="co-toggle"><input type="checkbox" data-field="notes" /><span class="co-toggle__track"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3 — OFFER SETTINGS -->
+      <div class="co-section">
+        <div class="co-section__label">Offer settings</div>
+
+        <div class="co-payout-grid">
+          <div class="field">
+            <label class="label" for="co-sub-fee">Per valid submission</label>
+            <div class="co-prefix-wrap">
+              <span class="co-prefix-wrap__sym">$</span>
+              <input class="input co-prefix-wrap__input" type="number" id="co-sub-fee" placeholder="0" min="0" />
+            </div>
+            <div class="field__hint">$0 means not paid on submission</div>
+          </div>
+          <div class="field">
+            <label class="label" for="co-con-bonus">Per conversion</label>
+            <div class="co-prefix-wrap">
+              <span class="co-prefix-wrap__sym">$</span>
+              <input class="input co-prefix-wrap__input" type="number" id="co-con-bonus" placeholder="0" min="0" />
+            </div>
+            <div class="field__hint">$0 means not paid on conversion</div>
+          </div>
+        </div>
+        <div class="field__error" id="co-err-payout" hidden>At least one payout must be greater than $0</div>
+
+        <div class="co-payout-preview">
+          <div class="co-payout-preview__label">Referrer earns</div>
+          <div class="co-payout-preview__value" id="co-preview-val">Set amounts above</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="co-coverage">Coverage <span class="field__required">*</span></label>
+          <select class="select" id="co-coverage">
+            <option value="" disabled selected>Select coverage</option>
+            <option value="national">National</option>
+            <option value="NSW">New South Wales</option>
+            <option value="VIC">Victoria</option>
+            <option value="QLD">Queensland</option>
+            <option value="WA">Western Australia</option>
+            <option value="SA">South Australia</option>
+            <option value="TAS">Tasmania</option>
+            <option value="ACT">Australian Capital Territory</option>
+            <option value="NT">Northern Territory</option>
+          </select>
+          <div class="field__error" id="co-err-coverage" hidden>Please select coverage</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="co-window">Conversion window <span class="field__required">*</span></label>
+          <select class="select" id="co-window">
+            <option value="" disabled selected>Select window</option>
+            <option value="30">30 days</option>
+            <option value="60">60 days</option>
+            <option value="90">90 days</option>
+            <option value="120">120 days</option>
+            <option value="180">180 days</option>
+          </select>
+          <div class="field__hint">How long before a pending lead expires</div>
+          <div class="field__error" id="co-err-window" hidden>Please select a conversion window</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="co-cap">Monthly lead cap <span class="co-optional">(optional)</span></label>
+          <input class="input" type="number" id="co-cap" placeholder="Leave blank for unlimited" min="1" />
+        </div>
+
+        <div class="co-payment-notice">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+          </svg>
+          Payment method: <strong>Card on file</strong> — charged automatically on each confirmed conversion
+        </div>
+
+      </div>
+    </div>
+
+    <div class="co-drawer__footer">
+      <button class="btn btn-ghost" id="co-drawer-cancel">Cancel</button>
+      <button class="btn btn-primary" id="co-drawer-submit">Create offer &#x2192;</button>
+    </div>
+
+  </aside>
+
+  <script type="module" src="../js/pages/offering.js"></script>
+
+</body>
+</html>

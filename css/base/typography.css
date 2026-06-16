@@ -1,0 +1,33 @@
+/* ============================================================
+   REKKO — TYPOGRAPHY UTILITIES
+   ============================================================ */
+
+.text-xs   { font-size: var(--text-xs); }
+.text-sm   { font-size: var(--text-sm); }
+.text-base { font-size: var(--text-base); }
+.text-md   { font-size: var(--text-md); }
+.text-lg   { font-size: var(--text-lg); }
+.text-xl   { font-size: var(--text-xl); }
+.text-2xl  { font-size: var(--text-2xl); }
+.text-3xl  { font-size: var(--text-3xl); }
+
+.font-regular { font-weight: var(--font-regular); }
+.font-medium  { font-weight: var(--font-medium); }
+
+.text-primary   { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-tertiary  { color: var(--text-tertiary); }
+.text-offering  { color: var(--text-offering); }
+.text-referring { color: var(--text-referring); }
+.text-money     { color: var(--text-money); font-weight: var(--font-medium); }
+
+.leading-tight  { line-height: var(--leading-tight); }
+.leading-normal { line-height: var(--leading-normal); }
+.leading-loose  { line-height: var(--leading-loose); }
+
+.tracking-tight  { letter-spacing: var(--tracking-tight); }
+.tracking-wide   { letter-spacing: var(--tracking-wide); }
+.tracking-wider  { letter-spacing: var(--tracking-wider); }
+
+.uppercase { text-transform: uppercase; }
+.truncate  { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

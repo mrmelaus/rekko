@@ -1,0 +1,69 @@
+/* ============================================================
+   REKKO — TOPBAR
+   Fixed. Always visible. Logo + wallet chip + avatar.
+   ============================================================ */
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-height);
+  background: var(--bg-surface);
+  border-bottom: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--panel-padding);
+  z-index: var(--z-topbar);
+}
+
+.topbar__logo {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--color-teal-800);
+  letter-spacing: var(--tracking-tight);
+  user-select: none;
+}
+
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Wallet chip — always amber */
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--bg-referring);
+  color: var(--text-money);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast);
+}
+
+.wallet-chip:hover { background: var(--color-amber-100); }
+
+/* Avatar */
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  letter-spacing: var(--tracking-wide);
+}

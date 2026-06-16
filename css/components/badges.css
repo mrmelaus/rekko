@@ -1,0 +1,45 @@
+/* ============================================================
+   REKKO — BADGES & PILLS
+   ============================================================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  line-height: var(--leading-tight);
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  letter-spacing: var(--tracking-wide);
+}
+
+/* Section badges */
+.badge-offering  { background: var(--color-teal-50);  color: var(--color-teal-800);  }
+.badge-referring { background: var(--color-amber-50); color: var(--color-amber-900); }
+
+/* Status badges */
+.badge-success { background: var(--color-success-bg); color: var(--color-success-text); }
+.badge-warning { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.badge-danger  { background: var(--color-danger-bg);  color: var(--color-danger-text); }
+.badge-info    { background: var(--color-info-bg);    color: var(--color-info-text); }
+.badge-neutral { background: var(--color-slate-100);  color: var(--color-slate-600); }
+
+/* Lead status */
+.badge-submitted { background: var(--color-info-bg);    color: var(--color-info-text); }
+.badge-valid     { background: var(--color-success-bg); color: var(--color-success-text); }
+.badge-pending   { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.badge-converted { background: var(--color-teal-50);    color: var(--color-teal-800); }
+.badge-expired   { background: var(--color-slate-100);  color: var(--color-slate-600); }
+.badge-duplicate { background: var(--color-danger-bg);  color: var(--color-danger-text); }
+
+/* Verification badges */
+.badge-lg {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
+}
+
+.badge-verified   { background: var(--color-teal-400); color: var(--color-teal-50); }
+.badge-unverified { background: var(--color-slate-100); color: var(--color-slate-600); }

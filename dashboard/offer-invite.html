@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You've been invited · Rekko</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  
+</head>
+<body class="auth-page">
+
+  <main class="auth-main">
+
+    <!-- LOGO -->
+    <div class="auth-logo">rekko</div>
+
+    <!-- STATE: loading -->
+    <div id="state-loading" class="invite-state">
+      <div class="lead-spinner" aria-label="Loading offer details"></div>
+      <p class="lead-loading__text">Loading offer details…</p>
+    </div>
+
+    <!-- STATE: error -->
+    <div id="state-error" class="invite-state" hidden>
+      <div class="invite-error__icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h1 class="invite-error__title">This invite is no longer active</h1>
+      <p class="invite-error__sub" id="error-message">The invite link you followed may have expired or been deactivated.</p>
+    </div>
+
+    <!-- STATE: main invite -->
+    <div id="state-invite" hidden>
+
+      <!-- Offer card -->
+      <div class="invite-card">
+
+        <!-- Master identity -->
+        <div class="invite-master">
+          <div class="invite-master__avatar" id="master-avatar">?</div>
+          <div class="invite-master__info">
+            <div class="invite-master__label">Invited by</div>
+            <div class="invite-master__name" id="master-name">—</div>
+          </div>
+          <div class="invite-master__badge" id="master-badge" hidden>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Verified
+          </div>
+        </div>
+
+        <div class="invite-divider"></div>
+
+        <!-- Offer details -->
+        <div class="invite-offer">
+          <div class="invite-offer__label">Offer</div>
+          <div class="invite-offer__title" id="offer-title">—</div>
+          <div class="invite-offer__meta" id="offer-meta">—</div>
+        </div>
+
+        <!-- Payout breakdown — the motivation -->
+        <div class="invite-payouts">
+          <div class="invite-payout" id="payout-submission" hidden>
+            <div class="invite-payout__icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+            </div>
+            <div class="invite-payout__info">
+              <div class="invite-payout__label">Per valid submission</div>
+              <div class="invite-payout__sub">Paid when a lead form is verified</div>
+            </div>
+            <div class="invite-payout__amount" id="payout-submission-amount">—</div>
+          </div>
+
+          <div class="invite-payout" id="payout-conversion" hidden>
+            <div class="invite-payout__icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </div>
+            <div class="invite-payout__info">
+              <div class="invite-payout__label">Per conversion</div>
+              <div class="invite-payout__sub" id="payout-conversion-trigger">Paid on confirmed outcome</div>
+            </div>
+            <div class="invite-payout__amount" id="payout-conversion-amount">—</div>
+          </div>
+        </div>
+
+        <!-- Coverage + window -->
+        <div class="invite-meta-row">
+          <div class="invite-meta-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 6.9 8 11.7z"/>
+            </svg>
+            <span id="offer-coverage">—</span>
+          </div>
+          <div class="invite-meta-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span id="offer-window">—</span>
+          </div>
+        </div>
+
+        <div class="invite-divider"></div>
+
+        <!-- CTA -->
+        <div class="invite-cta">
+          <div class="invite-cta__heading">Ready to start referring?</div>
+          <div class="invite-cta__sub">Create a free Rekko account to get your unique referral link and start earning.</div>
+          <a href="signup.html" class="btn btn-primary btn-full btn-lg" id="signup-btn">
+            Sign up and start earning →
+          </a>
+          <div class="invite-cta__login">
+            Already a Rekkoner?
+            <a href="login.html" class="invite-cta__login-link" id="login-btn">Log in →</a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Lead path — for people who want to submit not refer -->
+      <div class="invite-lead-path">
+        <div class="invite-lead-path__text">
+          Not looking to refer? You can
+          <a href="#" class="invite-lead-path__link" id="submit-instead-link">submit an enquiry instead →</a>
+        </div>
+      </div>
+
+      <!-- Rekko pitch -->
+      <div class="invite-pitch">
+        <div class="invite-pitch__slogan">A good rekko is worth something.</div>
+        <div class="invite-pitch__sub">
+          Refer people you know to services they need.
+          Get paid when they convert. No cold calls. No awkward pitches.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="auth-footer">
+      <a href="/" class="auth-footer__link">rekko</a>
+      · A good rekko is worth something.
+    </div>
+
+  </main>
+
+  <script type="module" src="../js/pages/offer-invite.js"></script>
+
+</body>
+</html>
