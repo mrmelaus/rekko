@@ -33,6 +33,7 @@
 @import './sections/lead-submit.css';
 @import './sections/offer-invite.css';
 @import './sections/offering-detail.css';
+@import './sections/settings.css';
 
 
 @import './auth/auth.css';

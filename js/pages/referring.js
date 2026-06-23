@@ -1,61 +1,16 @@
 /* ============================================================
    REKKO — I'M REFERRING PAGE SCRIPT
    js/pages/referring.js
-   Mirrors offering.js logic but amber theme + referrer view.
+   Wired to Supabase. Replaces mock MOCK object with real queries.
    ============================================================ */
 
-/* ── Mock data ───────────────────────────────────────────────── */
+import { supabase, requireAuth, getUserProfile, fmt } from '../lib/supabase.js'
 
-const MOCK = {
-  wallet:       84200,
-  pending:      30000,
-  total_earned: 234000,
-  promotions: [
-    {
-      id: 'promo-001',
-      title: "Sarah's Home Loan Pre-Approval",
-      meta: 'Mortgage broking · National · by Sarah Johnson',
-      status: 'active',
-      submission_fee: 5000,
-      conversion_bonus: 25000,
-      conversion_trigger: 'Loan settlement',
-      coverage: 'National',
-      window: '90 days',
-      my_code: 'A3F9X2',
-      stats: { submissions: 6, conversions: 2, earned: 35000, pending: 25000 },
-      submissions: [
-        { id:'s1', name:'Michael Torres',  suburb:'Surry Hills',     state:'NSW', time:'2 hrs ago',  status:'valid',              token:'REF-2024-00847', earning: null },
-        { id:'s2', name:'Priya Sharma',    suburb:'Richmond',        state:'VIC', time:'5 hrs ago',  status:'pending_conversion', token:'REF-2024-00846', earning: 5000 },
-        { id:'s3', name:'Daniel Wu',       suburb:'Fortitude Valley',state:'QLD', time:'1 day ago',  status:'converted',          token:'REF-2024-00845', earning: 30000 },
-        { id:'s4', name:'Aisha Okonkwo',   suburb:'Fremantle',       state:'WA',  time:'2 days ago', status:'valid',              token:'REF-2024-00844', earning: null },
-        { id:'s5', name:'James Nguyen',    suburb:'Newtown',         state:'NSW', time:'2 days ago', status:'duplicate',          token:'REF-2024-00843', earning: null },
-        { id:'s6', name:'Sophie Anderson', suburb:'Carlton',         state:'VIC', time:'3 days ago', status:'converted',          token:'REF-2024-00842', earning: 30000 },
-      ],
-      sub_referrers: [
-        { id:'sr1', name:'Tom Ellis', initials:'TE', submissions: 2, conversions: 1, earned: 15000 },
-      ],
-    },
-    {
-      id: 'promo-002',
-      title: "Emma's Solar Referral",
-      meta: 'Solar installation · VIC · by Emma Clarke',
-      status: 'inactive',
-      submission_fee: 3000,
-      conversion_bonus: 15000,
-      conversion_trigger: 'Signed install contract',
-      coverage: 'Victoria',
-      window: '60 days',
-      my_code: 'B7K2X9',
-      stats: { submissions: 2, conversions: 0, earned: 6000, pending: 0 },
-      submissions: [
-        { id:'s7', name:'Chris Wong', suburb:'Fitzroy', state:'VIC', time:'2 weeks ago', status:'expired', token:'REF-2024-00801', earning: null },
-      ],
-      sub_referrers: [],
-    },
-  ],
-}
+/* ── State ───────────────────────────────────────────────────── */
 
-/* ── Page state ──────────────────────────────────────────────── */
+let currentUser    = null
+let currentProfile = null
+let promosCache    = []
 
 let activeFilter    = 'all'
 let expandedPromoId = null
@@ -64,7 +19,13 @@ let activeInnerTab  = {}
 
 /* ── Init ────────────────────────────────────────────────────── */
 
-function init() {
+async function init() {
+  const user = await requireAuth('login.html')
+  if (!user) return
+  currentUser = user
+  currentProfile = await getUserProfile(user.id)
+
+  await loadPromotions()
   renderSummary()
   renderPromos()
   bindFilters()
@@ -72,20 +33,107 @@ function init() {
   bindModals()
 }
 
+/* ── Load all referral_links + nested data for this referrer ──── */
+
+async function loadPromotions() {
+  const { data: links, error } = await supabase
+    .from('referral_links')
+    .select(`
+      id, unique_code, status, offer_id, sub_referrer_of,
+      total_leads_count, total_conversions_count, total_earned_cents,
+      offers (
+        id, title, industry, coverage_type, coverage_states,
+        submission_fee_cents, conversion_fee_cents, conversion_description,
+        conversion_window_days, status, master_user_id,
+        users:master_user_id ( full_name )
+      )
+    `)
+    .eq('referrer_user_id', currentUser.id)
+    .order('created_at', { ascending: false })
+
+  if (error || !links) {
+    promosCache = []
+    return
+  }
+
+  promosCache = await Promise.all(links.map(async (link) => {
+    const offer = link.offers
+
+    const { data: leads } = await supabase
+      .from('leads')
+      .select('id, token, client_name, client_suburb, client_state, status, submitted_at')
+      .eq('referral_link_id', link.id)
+      .order('submitted_at', { ascending: false })
+
+    // Sub-referrers — other referral_links pointing to this one
+    const { data: subLinks } = await supabase
+      .from('referral_links')
+      .select(`
+        id, total_leads_count, total_conversions_count, total_earned_cents,
+        users:referrer_user_id ( full_name )
+      `)
+      .eq('sub_referrer_of', link.id)
+
+    // Pending payout estimate — count of pending_conversion leads * conversion fee
+    const pendingCount = (leads ?? []).filter(l => l.status === 'pending_conversion').length
+    const pendingCents = pendingCount * (offer?.conversion_fee_cents ?? 0)
+
+    return {
+      id: link.id,
+      title: offer?.title ?? 'Offer',
+      meta: `${industryLabel(offer?.industry)} · ${coverageLabel(offer)} · by ${offer?.users?.full_name ?? 'Unknown'}`,
+      status: (link.status === 'active' && offer?.status === 'live') ? 'active' : 'inactive',
+      submission_fee: offer?.submission_fee_cents ?? 0,
+      conversion_bonus: offer?.conversion_fee_cents ?? 0,
+      conversion_trigger: offer?.conversion_description ?? '',
+      coverage: coverageLabel(offer),
+      window: `${offer?.conversion_window_days ?? '—'} days`,
+      my_code: link.unique_code,
+      stats: {
+        submissions: link.total_leads_count,
+        conversions: link.total_conversions_count,
+        earned: link.total_earned_cents,
+        pending: pendingCents,
+      },
+      submissions: (leads ?? []).map(l => ({
+        id: l.id,
+        name: l.client_name,
+        suburb: l.client_suburb,
+        state: l.client_state,
+        time: relativeTime(l.submitted_at),
+        status: l.status,
+        token: l.token,
+        earning: l.status === 'pending_conversion' ? offer?.submission_fee_cents : (l.status === 'converted' ? offer?.conversion_fee_cents : null),
+      })),
+      sub_referrers: (subLinks ?? []).map(s => ({
+        id: s.id,
+        name: s.users?.full_name ?? 'Unknown',
+        initials: initialsOf(s.users?.full_name),
+        submissions: s.total_leads_count,
+        conversions: s.total_conversions_count,
+        earned: s.total_earned_cents,
+      })),
+    }
+  }))
+}
+
 /* ── Section 1 — Summary ─────────────────────────────────────── */
 
 function renderSummary() {
-  const promoting = MOCK.promotions.filter(p => p.status === 'active').length
-  setEl('sum-promoting', promoting)
-  setEl('sum-pending',   fmt(MOCK.pending))
-  setEl('sum-wallet',    fmt(MOCK.wallet))
-  setEl('sum-earned',    fmt(MOCK.total_earned))
-  setEl('wallet-balance', fmt(MOCK.wallet))
+  const promoting   = promosCache.filter(p => p.status === 'active').length
+  const totalPending = promosCache.reduce((s, p) => s + p.stats.pending, 0)
+  const wallet       = currentProfile.wallet_balance_cents ?? 0
+  const totalEarned  = promosCache.reduce((s, p) => s + p.stats.earned, 0)
 
-  // Withdraw row
-  setEl('withdraw-amount', fmt(MOCK.wallet))
+  setEl('sum-promoting', promoting)
+  setEl('sum-pending',   fmt(totalPending))
+  setEl('sum-wallet',    fmt(wallet))
+  setEl('sum-earned',    fmt(totalEarned))
+  setEl('wallet-balance', fmt(wallet))
+
+  setEl('withdraw-amount', fmt(wallet))
   const row = document.getElementById('withdraw-row')
-  if (row) row.hidden = MOCK.wallet === 0
+  if (row) row.hidden = wallet === 0
 }
 
 /* ── Section 2 — Promo list ──────────────────────────────────── */
@@ -95,8 +143,8 @@ function renderPromos(filter = 'all') {
   const empty = document.getElementById('promo-empty')
 
   const filtered = filter === 'all'
-    ? MOCK.promotions
-    : MOCK.promotions.filter(p => p.status === filter)
+    ? promosCache
+    : promosCache.filter(p => p.status === filter)
 
   if (!filtered.length) {
     list.innerHTML = ''
@@ -120,7 +168,6 @@ function buildCard(promo) {
   <div class="ref-card ${promo.status === 'inactive' ? 'ref-card--inactive' : ''} ${isExpanded ? 'is-expanded' : ''}"
        id="ref-card-${promo.id}">
 
-    <!-- Header -->
     <div class="ref-card__header">
       <div class="ref-card__header-left">
         <div class="ref-card__title">${promo.title}</div>
@@ -138,7 +185,6 @@ function buildCard(promo) {
       </div>
     </div>
 
-    <!-- Stat cards -->
     <div class="ref-card__stat-grid">
       <div class="ref-stat-card">
         <div class="ref-stat-card__label">Submissions</div>
@@ -158,10 +204,8 @@ function buildCard(promo) {
       </div>
     </div>
 
-    <!-- Inline expand -->
     <div class="ref-expand">
 
-      <!-- Share actions -->
       <div class="ref-expand__actions">
         <button class="ref-share-btn" data-share="link" data-promo-id="${promo.id}">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -181,14 +225,12 @@ function buildCard(promo) {
         </button>
       </div>
 
-      <!-- Inner tabs -->
       <div class="ref-expand__tabs">
         <div class="ref-expand__tab ${innerTab==='submissions' ? 'ref-expand__tab--active':''}" data-tab="submissions">My submissions</div>
         <div class="ref-expand__tab ${innerTab==='subrefs'     ? 'ref-expand__tab--active':''}" data-tab="subrefs">Sub-referrers</div>
         <div class="ref-expand__tab ${innerTab==='terms'       ? 'ref-expand__tab--active':''}" data-tab="terms">Offer terms</div>
       </div>
 
-      <!-- Submissions panel -->
       <div class="ref-expand__panel" id="panel-subs-${promo.id}" ${innerTab!=='submissions' ? 'hidden':''}>
         <div class="ref-sub-toolbar">
           <div class="ref-sub-filters">
@@ -204,12 +246,10 @@ function buildCard(promo) {
         </div>
       </div>
 
-      <!-- Sub-referrers panel -->
       <div class="ref-expand__panel" id="panel-subrefs-${promo.id}" ${innerTab!=='subrefs' ? 'hidden':''}>
         ${buildSubRefList(promo)}
       </div>
 
-      <!-- Offer terms panel -->
       <div class="ref-expand__panel" id="panel-terms-${promo.id}" ${innerTab!=='terms' ? 'hidden':''}>
         ${buildTermsPanel(promo)}
       </div>
@@ -224,17 +264,14 @@ function bindCard(promo) {
   const card = document.getElementById(`ref-card-${promo.id}`)
   if (!card) return
 
-  // Header click → expand/collapse
   card.querySelector('.ref-card__header').addEventListener('click', () => {
     togglePromo(promo.id, card)
   })
 
-  // Inner tabs
   card.querySelectorAll('.ref-expand__tab').forEach(tab => {
     tab.addEventListener('click', () => switchTab(promo.id, tab.dataset.tab, card))
   })
 
-  // Submission filters
   card.querySelectorAll('.ref-sub-filter').forEach(btn => {
     btn.addEventListener('click', () => {
       activeSubFilter[promo.id] = btn.dataset.filter
@@ -244,7 +281,6 @@ function bindCard(promo) {
     })
   })
 
-  // Share buttons
   card.querySelectorAll('[data-share]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
@@ -252,18 +288,20 @@ function bindCard(promo) {
     })
   })
 
-  // Stop promoting button
   const stopBtn = card.querySelector('.ref-stop-btn')
   if (stopBtn) {
-    stopBtn.addEventListener('click', () => {
+    stopBtn.addEventListener('click', async () => {
       if (confirm(`Stop promoting "${promo.title}"?`)) {
-        promo.status = 'inactive'
+        await supabase
+          .from('referral_links')
+          .update({ status: 'paused' })
+          .eq('id', promo.id)
+        await loadPromotions()
         renderPromos(activeFilter)
       }
     })
   }
 
-  // Invite sub-referrer button
   const inviteBtn = card.querySelector('.ref-invite-sub-btn')
   if (inviteBtn) {
     inviteBtn.addEventListener('click', () => {
@@ -420,8 +458,9 @@ function bindWithdraw() {
   const withdrawBtn = document.getElementById('withdraw-btn')
   if (withdrawBtn) {
     withdrawBtn.addEventListener('click', () => {
+      const wallet = currentProfile.wallet_balance_cents ?? 0
       const input = document.getElementById('withdraw-input')
-      if (input) input.value = (MOCK.wallet / 100).toFixed(2)
+      if (input) input.value = (wallet / 100).toFixed(2)
       updateWithdrawReceive()
       openModal('modal-withdraw')
     })
@@ -454,10 +493,60 @@ function bindModals() {
     if (e.key === 'Escape') closeAllModals()
   })
 
-  document.getElementById('confirm-withdraw-btn')?.addEventListener('click', () => {
-    showToast('Withdrawal requested — processing shortly')
+  document.getElementById('confirm-withdraw-btn')?.addEventListener('click', async () => {
+    await requestWithdrawal()
     closeAllModals()
   })
+}
+
+async function requestWithdrawal() {
+  const input  = document.getElementById('withdraw-input')
+  const amountCents = Math.round(parseFloat(input?.value ?? 0) * 100)
+  const wallet = currentProfile.wallet_balance_cents ?? 0
+
+  if (!currentProfile.mfa_enabled) {
+    showToast('Enable 2FA in Settings before withdrawing')
+    return
+  }
+
+  if (amountCents <= 0 || amountCents > wallet) {
+    showToast('Enter a valid withdrawal amount')
+    return
+  }
+
+  if (!currentProfile.bank_bsb) {
+    showToast('Add a bank account in Settings first')
+    return
+  }
+
+  const feeCents = 300
+  const netCents = Math.max(0, amountCents - feeCents)
+
+  try {
+    await supabase.from('withdrawals').insert({
+      user_id: currentUser.id,
+      amount_cents: amountCents,
+      fee_cents: feeCents,
+      net_amount_cents: netCents,
+      bank_account_last4: currentProfile.bank_account_number_last4,
+      status: 'requested',
+      requested_at: new Date().toISOString(),
+    })
+
+    const newBalance = wallet - amountCents
+    await supabase
+      .from('users')
+      .update({ wallet_balance_cents: newBalance })
+      .eq('id', currentUser.id)
+
+    currentProfile.wallet_balance_cents = newBalance
+    renderSummary()
+    showToast('Withdrawal requested — processing shortly')
+
+  } catch (err) {
+    console.error(err)
+    showToast('Something went wrong requesting your withdrawal')
+  }
 }
 
 function openModal(id) {
@@ -472,10 +561,43 @@ function closeAllModals() {
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 
-function getPromo(id)  { return MOCK.promotions.find(p => p.id === id) }
-function fmt(cents)    { return '$' + (cents / 100).toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }
-function setEl(id, v)  { const el = document.getElementById(id); if (el) el.textContent = v }
-function showToast(msg) { const t = document.getElementById('ref-toast'); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 2500) }
+function getPromo(id) { return promosCache.find(p => p.id === id) }
+
+function setEl(id, v) { const el = document.getElementById(id); if (el) el.textContent = v }
+
+function showToast(msg) {
+  const t = document.getElementById('ref-toast')
+  t.textContent = msg
+  t.hidden = false
+  setTimeout(() => t.hidden = true, 2500)
+}
+
+function initialsOf(name) {
+  if (!name) return '—'
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+}
+
+function industryLabel(industry) {
+  if (!industry) return ''
+  return industry.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
+}
+
+function coverageLabel(offer) {
+  if (!offer) return ''
+  if (offer.coverage_type === 'national') return 'National'
+  if (offer.coverage_type === 'state') return offer.coverage_states?.join(', ') ?? 'State'
+  return 'Regional'
+}
+
+function relativeTime(isoString) {
+  const diffMs = Date.now() - new Date(isoString).getTime()
+  const mins   = Math.floor(diffMs / 60000)
+  if (mins < 60)   return `${mins} min${mins !== 1 ? 's' : ''} ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24)  return `${hours} hr${hours !== 1 ? 's' : ''} ago`
+  const days = Math.floor(hours / 24)
+  return `${days} day${days !== 1 ? 's' : ''} ago`
+}
 
 function subLabel(f) {
   return { all:'All', valid:'Valid', pending_conversion:'Pending', converted:'Converted', duplicate:'Duplicate' }[f] ?? f

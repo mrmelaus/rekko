@@ -1,0 +1,1379 @@
+/* ============================================================
+   REKKO — SETTINGS PAGE SCRIPT
+   js/pages/settings.js
+   Single scrolling page, no sub-navigation.
+   Requires migration: users.id_document_url, users.id_verified_at
+   ============================================================ */
+
+import { supabase, requireAuth, getUserProfile, fmt } from '../lib/supabase.js'
+import QRCode from 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/+esm'
+
+let currentUser    = null
+let currentProfile = null
+let pendingIdFile   = null
+
+const BANK_NAMES = {
+  ANZ: 'ANZ',
+  CBA: 'Commonwealth Bank',
+  WBC: 'Westpac',
+  NAB: 'NAB',
+  MBL: 'Macquarie Bank',
+  BOQ: 'Bank of Queensland',
+  BEN: 'Bendigo Bank',
+  ING: 'ING',
+  HSB: 'HSBC',
+  CTB: 'Citibank',
+  SGB: 'St.George Bank',
+  BWA: 'BankWest',
+  SUN: 'Suncorp',
+}
+
+/* ── Init ────────────────────────────────────────────────────── */
+
+async function init() {
+  const user = await requireAuth('login.html')
+  if (!user) return
+  currentUser = user
+
+  currentProfile = await getUserProfile(user.id)
+
+  renderTopbar()
+  renderProfile()
+  renderVerification()
+  renderBank()
+  renderBilling()
+  bindProfileForm()
+  bindVerification()
+  bindBank()
+  await bindSecurity()
+  bindDangerZone()
+  bindModals()
+
+  bindDisableMfaModal()
+
+  await checkMFAStatus()
+  await setupMFAButton()
+
+  // Deep-link support — settings.html?section=billing
+  const params  = new URLSearchParams(window.location.search)
+  const section = params.get('section')
+  if (section) {
+    const target = document.getElementById(`section-${section}`)
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+/* ── Topbar ──────────────────────────────────────────────────── */
+
+function renderTopbar() {
+  const initials = initialsOf(currentProfile.full_name)
+  setEl('user-avatar', initials)
+  setEl('profile-avatar', initials)
+  setEl('wallet-balance', fmt(currentProfile.wallet_balance_cents))
+}
+
+/* ── Profile section ─────────────────────────────────────────── */
+
+function renderProfile() {
+  document.getElementById('profile-name').value     = currentProfile.full_name ?? ''
+  document.getElementById('profile-mobile').value    = currentProfile.mobile ?? ''
+  document.getElementById('profile-email').value     = currentProfile.email ?? ''
+  document.getElementById('profile-industry').value  = currentProfile.industry ?? ''
+  document.getElementById('profile-state').value     = currentProfile.primary_state ?? ''
+}
+
+function bindProfileForm() {
+  document.getElementById('save-profile-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('save-profile-btn')
+    const original = btn.textContent
+    btn.disabled = true
+    btn.textContent = 'Saving…'
+
+    const updates = {
+      full_name:     document.getElementById('profile-name').value.trim(),
+      mobile:        document.getElementById('profile-mobile').value.trim(),
+      industry:      document.getElementById('profile-industry').value,
+      primary_state: document.getElementById('profile-state').value,
+    }
+
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update(updates)
+        .eq('id', currentUser.id)
+      if (error) throw error
+
+      currentProfile = { ...currentProfile, ...updates }
+      renderTopbar()
+      showToast('Profile updated')
+
+    } catch (err) {
+      showToast(err.message ?? 'Something went wrong')
+    } finally {
+      btn.disabled = false
+      btn.textContent = original
+    }
+  })
+
+  document.getElementById('change-photo-btn').addEventListener('click', () => {
+    showToast('Photo upload coming soon')
+  })
+}
+
+/* ── Verification section ────────────────────────────────────── */
+
+function renderVerification() {
+  const status = currentProfile.verification_status ?? 'unverified'
+  const badge  = document.getElementById('verify-badge')
+  const text   = document.getElementById('verify-badge-text')
+
+  badge.classList.remove(
+    'settings-verify-badge--unverified',
+    'settings-verify-badge--identity',
+    'settings-verify-badge--credential'
+  )
+
+  const upgradeBlock    = document.getElementById('verify-upgrade-block')
+  const confirmedDetail = document.getElementById('verify-confirmed-detail')
+
+  if (status === 'unverified') {
+    badge.classList.add('settings-verify-badge--unverified')
+    text.textContent = 'Unverified'
+    upgradeBlock.hidden = false
+    confirmedDetail.hidden = true
+    document.getElementById('verify-cta-text').textContent =
+      'Verify your government ID to unlock a trust badge and appear higher in referrer searches.'
+    document.getElementById('start-verification-btn').textContent = 'Verify my ID'
+
+  } else if (status === 'identity_verified') {
+    badge.classList.add('settings-verify-badge--identity')
+    text.textContent = 'Verified'
+    upgradeBlock.hidden = false
+    confirmedDetail.hidden = true
+    document.getElementById('verify-cta-text').textContent =
+      'Upload your government ID to unlock the full ID verified badge.'
+    document.getElementById('start-verification-btn').textContent = 'Verify my ID'
+
+  } else if (status === 'credential_verified') {
+    badge.classList.add('settings-verify-badge--credential')
+    text.textContent = 'ID verified'
+    upgradeBlock.hidden = true
+    confirmedDetail.hidden = false
+    const dateStr = currentProfile.id_verified_at
+      ? new Date(currentProfile.id_verified_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+      : '—'
+    document.getElementById('verify-confirmed-date').textContent = dateStr
+  }
+
+  // Top performer — separate signal, shown regardless of verification tier
+  const performerRow = document.getElementById('performer-badge-row')
+  const isTopPerformer = (currentProfile.rating_score ?? 0) >= 4.5 && (currentProfile.rating_count ?? 0) >= 5
+  performerRow.hidden = !isTopPerformer
+}
+
+function bindVerification() {
+  const startBtn      = document.getElementById('start-verification-btn')
+  const formBlock      = document.getElementById('verify-form-block')
+  const legalNameInput = document.getElementById('legal-name-input')
+  const uploadInput    = document.getElementById('id-upload-input')
+  const uploadTrigger  = document.getElementById('id-upload-trigger')
+  const submitBtn      = document.getElementById('submit-verification-btn')
+
+  if (currentProfile.legal_name) legalNameInput.value = currentProfile.legal_name
+
+  startBtn.addEventListener('click', () => {
+    formBlock.hidden = false
+    startBtn.hidden = true
+  })
+
+  uploadTrigger.addEventListener('click', () => uploadInput.click())
+
+  uploadInput.addEventListener('change', (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    pendingIdFile = file
+    document.getElementById('id-upload-filename').textContent = file.name
+    checkVerificationFormReady()
+  })
+
+  legalNameInput.addEventListener('input', checkVerificationFormReady)
+
+  function checkVerificationFormReady() {
+    submitBtn.disabled = !legalNameInput.value.trim() || !pendingIdFile
+  }
+
+  submitBtn.addEventListener('click', async () => {
+    await submitIdVerification(legalNameInput.value.trim(), pendingIdFile)
+  })
+}
+
+async function submitIdVerification(legalName, file) {
+  const submitBtn = document.getElementById('submit-verification-btn')
+  submitBtn.disabled = true
+  submitBtn.textContent = 'Submitting…'
+
+  try {
+    const filePath = `id-documents/${currentUser.id}-${Date.now()}-${file.name}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('verification')
+      .upload(filePath, file)
+    if (uploadError) throw uploadError
+
+    const { data: urlData } = supabase.storage
+      .from('verification')
+      .getPublicUrl(filePath)
+
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({
+        legal_name: legalName,
+        id_document_url: urlData.publicUrl,
+        verification_status: 'credential_verified',
+        id_verified_at: new Date().toISOString(),
+      })
+      .eq('id', currentUser.id)
+    if (updateError) throw updateError
+
+    currentProfile.legal_name           = legalName
+    currentProfile.verification_status  = 'credential_verified'
+    currentProfile.id_verified_at       = new Date().toISOString()
+    renderVerification()
+    renderBank() // legal name now available for bank name-matching
+    showToast('Submitted for manual review')
+
+  } catch (err) {
+    showToast(err.message ?? 'Submission failed, please try again')
+    submitBtn.disabled = false
+    submitBtn.textContent = 'Submit for verification'
+  }
+}
+
+/* ── Bank section ────────────────────────────────────────────── */
+
+function renderBank() {
+  if (currentProfile.bank_bsb && currentProfile.bank_account_number_last4) {
+    setEl('bank-display', `BSB ${currentProfile.bank_bsb} · •••• ${currentProfile.bank_account_number_last4}`)
+    document.getElementById('change-bank-btn').textContent = 'Change'
+  } else {
+    setEl('bank-display', 'No bank account on file')
+    document.getElementById('change-bank-btn').textContent = 'Add bank account'
+  }
+}
+
+function bindBank() {
+  document.getElementById('change-bank-btn').addEventListener('click', () => {
+    openBankModal()
+  })
+
+  const nameInput = document.getElementById('bank-account-name-input')
+  nameInput.addEventListener('input', checkBankNameMatch)
+
+  const bsbInput = document.getElementById('bank-bsb-input')
+  bsbInput.addEventListener('input', async (e) => {
+    const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6)
+    e.target.value = digitsOnly.length > 3
+      ? `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3)}`
+      : digitsOnly
+
+    await lookupBsb(e.target.value)
+  })
+  document.getElementById('confirm-bank-btn').addEventListener('click', saveBankAccount)
+}
+
+async function lookupBsb(formattedBsb) {
+  const hintEl = document.getElementById('bsb-bank-hint')
+  const textEl = document.getElementById('bsb-hint-text')
+  const iconEl = document.getElementById('bsb-hint-icon')
+  if (!hintEl) return
+
+  const digitsOnly = formattedBsb.replace(/\D/g, '')
+  if (digitsOnly.length < 6) {
+    hintEl.hidden = true
+    return
+  }
+
+  setBsbHintState('loading', 'Checking…')
+  hintEl.hidden = false
+
+  try {
+    const { data, error } = await supabase
+      .from('bsb_directory')
+      .select('bank_code, branch_name, suburb')
+      .eq('bsb', formattedBsb)
+      .single()
+
+    if (data) {
+      const bankName = BANK_NAMES[data.bank_code] ?? data.bank_code
+      setBsbHintState('found', `${bankName} — ${data.suburb}`)
+    } else {
+      setBsbHintState('notfound', `BSB not recognised — please double check, or continue if you're confident it's correct`)
+    }
+  } catch (err) {
+    hintEl.hidden = true
+  }
+
+  function setBsbHintState(state, message) {
+    textEl.textContent = message
+    hintEl.classList.remove('settings-bsb-hint--loading', 'settings-bsb-hint--found', 'settings-bsb-hint--notfound')
+    hintEl.classList.add(`settings-bsb-hint--${state}`)
+
+    const icons = {
+      loading:  '',
+      found:    '<polyline points="20 6 9 17 4 12"/>',
+      notfound: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+    }
+    iconEl.innerHTML = icons[state] ?? ''
+    iconEl.style.display = state === 'loading' ? 'none' : 'block'
+  }
+}
+function openBankModal() {
+  const legalNameDisplay = document.getElementById('bank-legal-name-display')
+  const legalNameHint    = document.getElementById('bank-legal-name-hint')
+  const confirmBtn       = document.getElementById('confirm-bank-btn')
+
+  if (currentProfile.legal_name) {
+    legalNameDisplay.value = currentProfile.legal_name
+    legalNameHint.hidden = true
+    confirmBtn.disabled = false
+  } else {
+    legalNameDisplay.value = ''
+    legalNameHint.hidden = false
+    confirmBtn.disabled = true
+  }
+
+  // Pre-fill existing values if changing
+  document.getElementById('bank-account-name-input').value = currentProfile.bank_account_name ?? ''
+  document.getElementById('bank-bsb-input').value           = currentProfile.bank_bsb ?? ''
+  document.getElementById('bank-account-input').value       = ''
+  document.getElementById('error-bank-name-match').hidden    = true
+
+  openModal('modal-bank')
+}
+
+function checkBankNameMatch() {
+  const nameInput  = document.getElementById('bank-account-name-input')
+  const errorEl    = document.getElementById('error-bank-name-match')
+  const confirmBtn = document.getElementById('confirm-bank-btn')
+
+  if (!currentProfile.legal_name) return
+
+  const entered = nameInput.value.trim().toLowerCase()
+  const legal    = currentProfile.legal_name.trim().toLowerCase()
+  const matches  = entered.length > 0 && entered === legal
+
+  errorEl.hidden = entered.length === 0 || matches
+  nameInput.classList.toggle('input--error', entered.length > 0 && !matches)
+  confirmBtn.disabled = !matches
+}
+
+async function saveBankAccount() {
+  const bsb     = document.getElementById('bank-bsb-input').value.trim()
+  const account = document.getElementById('bank-account-input').value.trim()
+  const name    = document.getElementById('bank-account-name-input').value.trim()
+
+  if (!currentProfile.legal_name) {
+    showToast('Verify your legal name first')
+    return
+  }
+  if (name.toLowerCase() !== currentProfile.legal_name.trim().toLowerCase()) {
+    showToast('Account name must match your legal name')
+    return
+  }
+  if (!bsb || !account) {
+    showToast('Enter your BSB and account number')
+    return
+  }
+
+  const btn = document.getElementById('confirm-bank-btn')
+  btn.disabled = true
+  btn.textContent = 'Saving…'
+
+  try {
+    // NOTE: storing only last4 for display. Full account number should go to
+    // a payment provider (Stripe Connect) rather than this table once wired —
+    // this is an MVP placeholder for manual withdrawal processing.
+    const { error } = await supabase
+      .from('users')
+      .update({
+        bank_account_name:          name,
+        bank_bsb:                   bsb,
+        bank_account_number_last4:  account.slice(-4),
+      })
+      .eq('id', currentUser.id)
+    if (error) throw error
+
+    currentProfile.bank_account_name         = name
+    currentProfile.bank_bsb                  = bsb
+    currentProfile.bank_account_number_last4 = account.slice(-4)
+
+    renderBank()
+    closeAllModals()
+    showToast('Bank account saved')
+
+  } catch (err) {
+    showToast(err.message ?? 'Something went wrong')
+  } finally {
+    btn.disabled = false
+    btn.textContent = 'Save bank account'
+  }
+}
+
+/* ── Billing section ─────────────────────────────────────────── */
+
+function renderBilling() {
+  const tier = currentProfile.subscription_tier ?? 'free'
+  const label = { free: 'Free tier', pro: 'Pro', business: 'Business', enterprise: 'Enterprise' }[tier] ?? 'Free tier'
+  setEl('billing-tier-badge', label)
+}
+
+/* ── Security ────────────────────────────────────────────────── */
+
+async function bindSecurity() {
+  document.getElementById('change-password-btn').addEventListener('click', async () => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(currentProfile.email)
+      if (error) throw error
+      showToast('Password reset email sent')
+    } catch (err) {
+      showToast(err.message ?? 'Something went wrong')
+    }
+  })
+
+  document.getElementById('logout-everywhere-btn').addEventListener('click', async () => {
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'global' })
+      if (error) throw error
+      window.location.href = 'login.html'
+    } catch (err) {
+      showToast(err.message ?? 'Something went wrong')
+    }
+  })
+
+  await renderMfaStatus()
+
+}
+
+async function renderMfaStatus() {
+  const btn = document.getElementById('enable-mfa-btn')
+  const sub = document.getElementById('mfa-status-sub')
+
+  const walletHasBalance = (currentProfile.wallet_balance_cents ?? 0) > 0
+
+  if (currentProfile.mfa_enabled) {
+    btn.textContent = 'Disable 2FA'
+    btn.classList.remove('btn-primary')
+    btn.classList.add('btn-ghost')
+    sub.textContent = 'Enabled — your account requires a code at login'
+  } else {
+    btn.textContent = 'Enable 2FA'
+    btn.classList.remove('btn-ghost')
+    btn.classList.add('btn-primary')
+    sub.textContent = walletHasBalance
+      ? 'Required — your wallet holds a balance. Enable 2FA to keep withdrawing.'
+      : 'Required once your wallet holds a balance'
+  }
+}
+
+
+async function startMFAEnrollment() {
+  try {
+    // Show loading state
+    const loading = document.getElementById('mfa-loading')
+    if (loading) loading.hidden = false
+    
+    // Clean up existing factors first
+    const { data: factors } = await supabase.auth.mfa.listFactors()
+    const totpFactors = factors?.totp || []
+    const allTotpFactors = factors?.all?.filter(f => f.factor_type === 'totp' || f.type === 'totp') || []
+    const allFactors = [...totpFactors, ...allTotpFactors]
+    
+    if (allFactors.length > 0) {
+      
+      for (const factor of allFactors) {
+        await supabase.auth.mfa.unenroll({ factorId: factor.id })
+        
+      }
+      await new Promise(resolve => setTimeout(resolve, 500))
+    }
+    
+    // Enroll with unique name
+    const { data, error } = await supabase.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: `Rekko_${Date.now()}`
+    })
+    
+    if (error) {
+      console.error('Enrollment error:', error)
+      throw error
+    }
+    
+    if (!data || !data.id) {
+      throw new Error('Enrollment failed - no data returned')
+    }
+       
+    mfaFactorId = data.id
+    mfaSecret = data.totp.secret
+    
+    // Display QR code
+    await generateQRCode(data.totp.secret, currentProfile.email)
+    
+    // Display secret backup
+    document.getElementById('mfa-secret-code').textContent = mfaSecret
+    
+    // Setup verification UI
+    const codeInput = document.getElementById('mfa-verify-code')   // hidden, holds combined value
+    const verifyBtn = document.getElementById('mfa-verify-btn')
+    const errorEl   = document.getElementById('mfa-error')
+    const boxes     = Array.from(document.querySelectorAll('.mfa-code-box'))
+
+    boxes.forEach(b => b.value = '')
+    if (codeInput) codeInput.value = ''
+    if (verifyBtn) verifyBtn.disabled = true
+
+    boxes.forEach((box, i) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.replace(/\D/g, '').slice(0, 1)
+        if (errorEl) errorEl.hidden = true
+        if (box.value && i < boxes.length - 1) boxes[i + 1].focus()
+
+        const combined = boxes.map(b => b.value).join('')
+        if (codeInput) codeInput.value = combined
+        if (verifyBtn) verifyBtn.disabled = combined.length !== 6
+        if (combined.length === 6) setTimeout(() => verifyMFA(), 300)   // ← your auto-verify, unchanged
+      })
+
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus()
+      })
+
+      box.addEventListener('paste', (e) => {
+        e.preventDefault()
+        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6)
+        digits.split('').forEach((d, idx) => { if (boxes[idx]) boxes[idx].value = d })
+        boxes[Math.min(digits.length, boxes.length) - 1]?.focus()
+        boxes[0].dispatchEvent(new Event('input'))
+      })
+    })
+
+    setTimeout(() => boxes[0]?.focus(), 200)
+
+    if (verifyBtn) {
+      const newVerifyBtn = verifyBtn.cloneNode(true)
+      verifyBtn.parentNode.replaceChild(newVerifyBtn, verifyBtn)
+      newVerifyBtn.addEventListener('click', verifyMFA)
+      newVerifyBtn.disabled = true
+    }
+    
+    // Copy secret button
+    const copyBtn = document.getElementById('mfa-copy-secret')
+    if (copyBtn) {
+      const newCopyBtn = copyBtn.cloneNode(true)
+      copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn)
+      newCopyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(mfaSecret)
+        showToast('Secret copied to clipboard')
+      })
+    }
+    
+    // Cancel button
+    const cancelBtn = document.getElementById('mfa-cancel-btn')
+    if (cancelBtn) {
+      const newCancelBtn = cancelBtn.cloneNode(true)
+      cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn)
+      newCancelBtn.addEventListener('click', close2FAModal)
+    }
+    
+    if (loading) loading.hidden = true
+    
+  } catch (err) {
+    console.error('Enrollment error:', err)
+    const loading = document.getElementById('mfa-loading')
+    if (loading) loading.hidden = true
+    showToast('Failed to start 2FA setup: ' + err.message)
+    close2FAModal()
+  }
+}
+
+async function generateQRCode(secret, email) {
+  const container = document.getElementById('mfa-qr-code')
+  if (!container) return
+
+  const otpUri = `otpauth://totp/Rekko:${encodeURIComponent(email)}?secret=${secret}&issuer=Rekko`
+
+  try {
+    const svgString = await QRCode.toString(otpUri, {
+      type: 'svg',
+      margin: 4,              // quiet zone, in modules — the part that was likely too thin
+      errorCorrectionLevel: 'M',
+    })
+    container.innerHTML = svgString
+    const svg = container.querySelector('svg')
+    if (svg) {
+      svg.style.width = '100%'
+      svg.style.height = '100%'
+    }
+  } catch (err) {
+    console.error('QR generation failed:', err)
+    showFallbackQR(container)
+  }
+}
+// Clean up existing MFA factors
+async function cleanupExistingFactors() {
+  try {
+    const { data: factors } = await supabase.auth.mfa.listFactors()
+    const totpFactors = factors?.totp || []
+    
+    if (totpFactors.length === 0) {
+      console.log('No existing factors found')
+      return
+    }
+    
+    console.log(`Found ${totpFactors.length} existing factors, removing...`)
+    
+    for (const factor of totpFactors) {
+      const { error } = await supabase.auth.mfa.unenroll({
+        factorId: factor.id
+      })
+      if (error) {
+        console.error(`Failed to unenroll ${factor.id}:`, error)
+      } else {
+        console.log(`✅ Unenrolled factor ${factor.id}`)
+      }
+    }
+    
+    // Refresh MFA status
+    await checkMFAStatus()
+    
+  } catch (err) {
+    console.error('Cleanup failed:', err)
+    throw err
+  }
+}
+
+function showMfaEnrollModal(factorId, qrCodeSvg, secret) {
+  // Minimal inline prompt — full modal markup can be added to settings.html
+  // if a richer enrollment UI is wanted later.
+  const code = window.prompt(
+    `Scan this secret in your authenticator app, then enter the 6-digit code:\n\n${secret}`
+  )
+  if (!code) return
+  confirmMfaEnrollment(factorId, code)
+}
+
+async function confirmMfaEnrollment(factorId, code) {
+  try {
+    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId })
+    if (challengeError) throw challengeError
+
+    const { error: verifyError } = await supabase.auth.mfa.verify({
+      factorId,
+      challengeId: challenge.id,
+      code,
+    })
+    if (verifyError) throw verifyError
+
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ mfa_enabled: true })
+      .eq('id', currentUser.id)
+    if (updateError) throw updateError
+
+    currentProfile.mfa_enabled = true
+    await renderMfaStatus()
+    showToast('2FA enabled')
+
+  } catch (err) {
+    showToast(err.message ?? 'Could not verify code')
+  }
+}
+
+async function disableMfa() {
+  try {
+    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+    if (listError) throw listError
+
+    const totpFactor = factors?.totp?.[0]
+    if (totpFactor) {
+      const { error: unenrollError } = await supabase.auth.mfa.unenroll({ factorId: totpFactor.id })
+      if (unenrollError) throw unenrollError
+    }
+
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ mfa_enabled: false })
+      .eq('id', currentUser.id)
+    if (updateError) throw updateError
+
+    currentProfile.mfa_enabled = false
+    await renderMfaStatus()
+    showToast('2FA disabled')
+
+  } catch (err) {
+    showToast(err.message ?? 'Could not disable 2FA')
+  }
+}
+
+/* ── Danger zone ─────────────────────────────────────────────── */
+
+function bindDangerZone() {
+  document.getElementById('deactivate-btn').addEventListener('click', () => {
+    openModal('modal-deactivate')
+  })
+
+  document.getElementById('confirm-deactivate-btn').addEventListener('click', async () => {
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ is_active: false })
+        .eq('id', currentUser.id)
+      if (error) throw error
+
+      await supabase.auth.signOut()
+      window.location.href = 'login.html'
+
+    } catch (err) {
+      showToast(err.message ?? 'Something went wrong')
+    }
+  })
+
+  document.getElementById('delete-account-btn').addEventListener('click', async () => {
+    await checkDeleteEligibility()
+    openModal('modal-delete')
+  })
+
+  const confirmInput = document.getElementById('delete-confirm-input')
+  const confirmBtn    = document.getElementById('confirm-delete-btn')
+
+  confirmInput.addEventListener('input', () => {
+    confirmBtn.disabled = confirmInput.value.trim() !== 'DELETE'
+  })
+
+  confirmBtn.addEventListener('click', async () => {
+    try {
+      confirmBtn.disabled = true
+      confirmBtn.textContent = 'Deleting…'
+
+      // Soft-delete: anonymise PII, keep financial records for compliance.
+      // Hard delete of auth.users requires a service-role server call —
+      // wire via an Edge Function when ready to go further than this.
+      const { error } = await supabase
+        .from('users')
+        .update({
+          full_name: 'Deleted user',
+          email:     `deleted-${currentUser.id}@rekko.com.au`,
+          mobile:    null,
+          is_active: false,
+        })
+        .eq('id', currentUser.id)
+      if (error) throw error
+
+      await supabase.auth.signOut()
+      window.location.href = 'login.html'
+
+    } catch (err) {
+      showToast(err.message ?? 'Something went wrong')
+      confirmBtn.disabled = false
+      confirmBtn.textContent = 'Delete my account'
+    }
+  })
+}
+
+async function checkDeleteEligibility() {
+  const blockedEl  = document.getElementById('delete-blocked')
+  const confirmEl  = document.getElementById('delete-confirm')
+  const reasonEl   = document.getElementById('delete-blocked-reason')
+
+  const reasons = []
+
+  // Live offers as master
+  const { data: liveOffers } = await supabase
+    .from('offers')
+    .select('id')
+    .eq('master_user_id', currentUser.id)
+    .eq('status', 'live')
+  if (liveOffers && liveOffers.length > 0) {
+    reasons.push(`${liveOffers.length} live offer${liveOffers.length > 1 ? 's' : ''}`)
+  }
+
+  // Pending conversions as referrer
+  const { data: pendingLeads } = await supabase
+    .from('leads')
+    .select('id, referral_links!inner(referrer_user_id)')
+    .eq('status', 'pending_conversion')
+    .eq('referral_links.referrer_user_id', currentUser.id)
+  if (pendingLeads && pendingLeads.length > 0) {
+    reasons.push(`${pendingLeads.length} pending conversion${pendingLeads.length > 1 ? 's' : ''}`)
+  }
+
+  // Wallet balance
+  if ((currentProfile.wallet_balance_cents ?? 0) > 0) {
+    reasons.push(`a wallet balance of ${fmt(currentProfile.wallet_balance_cents)}`)
+  }
+
+  if (reasons.length > 0) {
+    blockedEl.hidden = false
+    confirmEl.hidden = true
+    reasonEl.textContent = `You can't delete your account while you have ${reasons.join(', ')}. Resolve these first.`
+  } else {
+    blockedEl.hidden = true
+    confirmEl.hidden = false
+  }
+}
+
+/* ── Modals ──────────────────────────────────────────────────── */
+
+function bindModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(b => {
+    b.addEventListener('click', e => { 
+      if (e.target === b) {
+        // If it's the 2FA modal, use close2FAModal
+        if (b.id === 'modal-2fa') {
+          close2FAModal()
+        } else {
+          closeAllModals()
+        }
+      }
+    })
+  })
+  
+  document.querySelectorAll('[data-modal-close]').forEach(b => {
+    b.addEventListener('click', (e) => {
+      // Check if this is the 2FA modal close button
+      const modal = e.target.closest('.modal-backdrop')
+      if (modal && modal.id === 'modal-2fa') {
+        close2FAModal()
+      } else {
+        closeAllModals()
+      }
+    })
+  })
+  
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      // Check if 2FA modal is open
+      const mfaModal = document.getElementById('modal-2fa')
+      if (mfaModal && mfaModal.classList.contains('is-open')) {
+        close2FAModal()
+      } else {
+        closeAllModals()
+      }
+    }
+  })
+}
+
+function openModal(id) {
+  // If opening 2FA modal, make sure it's properly initialized
+  if (id === 'modal-2fa') {
+    // Reset to QR step
+    const qrStep = document.getElementById('mfa-step-qr')
+    const successStep = document.getElementById('mfa-step-success')
+    const footer = document.getElementById('modal-2fa-footer')
+    if (qrStep) qrStep.hidden = false
+    if (successStep) successStep.hidden = true
+    if (footer) footer.hidden = false
+  }
+  
+  document.getElementById(id)?.classList.add('is-open')
+  document.body.style.overflow = 'hidden'
+}
+
+function closeAllModals() {
+  // Close all modals except 2FA (handled separately)
+  document.querySelectorAll('.modal-backdrop.is-open').forEach(m => {
+    if (m.id !== 'modal-2fa') {
+      m.classList.remove('is-open')
+    }
+  })
+  document.body.style.overflow = ''
+
+  // Reset delete confirm input on close
+  const input = document.getElementById('delete-confirm-input')
+  if (input) input.value = ''
+  const confirmBtn = document.getElementById('confirm-delete-btn')
+  if (confirmBtn) confirmBtn.disabled = true
+}
+
+/* ── Helpers ─────────────────────────────────────────────────── */
+
+function initialsOf(name) {
+  if (!name) return '—'
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+}
+
+function setEl(id, value) {
+  const el = document.getElementById(id)
+  if (el) el.textContent = value
+}
+
+function showToast(msg) {
+  const t = document.getElementById('settings-toast')
+  t.textContent = msg
+  t.hidden = false
+  setTimeout(() => t.hidden = true, 2500)
+}
+
+/* ── 2FA / MFA ────────────────────────────────────────────────── */
+
+let mfaFactorId = null
+let mfaChallengeId = null
+let mfaSecret = null
+
+// Initialize MFA state check
+async function checkMFAStatus() {
+  try {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (error) throw error
+    
+    // Check if user has any enrolled factors
+    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors()
+    if (factorsError) throw factorsError
+    
+    const totpFactors = factors.totp || []
+    const hasMFA = totpFactors.length > 0
+    
+    // Update UI based on MFA status
+    updateMFAUI(hasMFA)
+    
+    return hasMFA
+  } catch (err) {
+    console.error('Error checking MFA status:', err)
+    return false
+  }
+}
+
+function updateMFAUI(hasMFA) {
+  const mfaBtn = document.getElementById('enable-mfa-btn')
+  const mfaStatus = document.getElementById('mfa-status-sub')
+  
+  if (hasMFA) {
+    if (mfaBtn) {
+      mfaBtn.textContent = 'Disable 2FA'
+      mfaBtn.classList.remove('btn-primary')
+      mfaBtn.classList.add('btn-ghost')
+    }
+    if (mfaStatus) {
+      mfaStatus.textContent = 'Two-factor authentication is enabled'
+    }
+  } else {
+    if (mfaBtn) {
+      mfaBtn.textContent = 'Enable 2FA'
+      mfaBtn.classList.remove('btn-ghost')
+      mfaBtn.classList.add('btn-primary')
+    }
+    if (mfaStatus) {
+      mfaStatus.textContent = 'Required once your wallet holds a balance'
+    }
+  }
+}
+
+// Main 2FA enable flow
+async function enable2FA() {
+  try {
+    // First, check if user already has MFA
+    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+    if (listError) throw listError
+    
+    const totpFactors = factors.totp || []
+    const hasMFA = totpFactors.length > 0
+    
+    if (hasMFA) {
+      // If MFA is already enabled, show a confirmation dialog before disabling
+      const shouldDisable = confirm(
+        'Two-factor authentication is currently enabled.\n\n' +
+        'Disabling it will make your account less secure. Continue?'
+      )
+      
+      if (shouldDisable) {
+        await disable2FA()
+        // After disabling, we can start fresh
+        // Wait a moment for cleanup, then try again
+        setTimeout(() => {
+          open2FAModal()
+          startMFAEnrollment()
+        }, 500)
+      }
+      return
+    }
+    
+    // No existing factors, proceed with enrollment
+    open2FAModal()
+    await startMFAEnrollment()
+    
+  } catch (err) {
+    console.error('Error in 2FA flow:', err)
+    showToast('Failed to set up 2FA: ' + err.message)
+    close2FAModal()
+  }
+}
+// Open the 2FA modal
+function open2FAModal() {
+  const modal = document.getElementById('modal-2fa')
+  const qrStep = document.getElementById('mfa-step-qr')
+  const successStep = document.getElementById('mfa-step-success')
+  const footer = document.getElementById('modal-2fa-footer')
+  const verifyBtn = document.getElementById('mfa-verify-btn')
+  const codeInput = document.getElementById('mfa-verify-code')
+  const errorEl = document.getElementById('mfa-error')
+  
+  // Reset state
+  qrStep.hidden = false
+  successStep.hidden = true
+  footer.hidden = false
+  verifyBtn.disabled = true
+  codeInput.value = ''
+  errorEl.hidden = true
+  
+  modal.classList.add('is-open')
+  document.body.style.overflow = 'hidden'
+  
+  // Focus on code input after QR loads
+  setTimeout(() => codeInput.focus(), 500)
+}
+
+// Close the 2FA modal
+function close2FAModal() {
+  const modal = document.getElementById('modal-2fa')
+  if (modal) {
+    modal.classList.remove('is-open')
+    document.body.style.overflow = ''
+  }
+  
+  // Reset 2FA state
+  mfaFactorId = null
+  mfaChallengeId = null
+  mfaSecret = null
+  
+  // Reset UI
+  const qrStep = document.getElementById('mfa-step-qr')
+  const successStep = document.getElementById('mfa-step-success')
+  const footer = document.getElementById('modal-2fa-footer')
+  const loading = document.getElementById('mfa-loading')
+  const errorEl = document.getElementById('mfa-error')
+  const codeInput = document.getElementById('mfa-verify-code')
+  
+  if (qrStep) qrStep.hidden = false
+  if (successStep) successStep.hidden = true
+  if (footer) footer.hidden = false
+  if (loading) loading.hidden = true
+  if (errorEl) errorEl.hidden = true
+  if (codeInput) codeInput.value = ''
+}
+
+
+// Display QR code from SVG string
+function displayQRCode(qrCodeSVG) {
+  const container = document.getElementById('mfa-qr-code')
+  
+  if (!container) {
+    return
+  }
+  
+  if (!qrCodeSVG || qrCodeSVG.trim() === '') {
+    showFallbackQR(container)
+    return
+  }
+  
+  let htmlContent = ''
+  
+   // ── NEW: raw (unencoded) SVG data URL — Supabase's default format ──
+  if (qrCodeSVG.startsWith('data:image/svg+xml;utf-8,') || qrCodeSVG.startsWith('data:image/svg+xml;utf8,')) {
+    htmlContent = qrCodeSVG.slice(qrCodeSVG.indexOf(',') + 1)
+  }
+  // Check if it's an SVG string
+  else if (qrCodeSVG.includes('<svg')) {
+    htmlContent = qrCodeSVG
+  }
+  // Check if it's a data URL with base64
+  else if (qrCodeSVG.startsWith('data:image/svg+xml;base64,')) {
+    htmlContent = `<img src="${qrCodeSVG}" alt="QR Code" style="width:100%;height:100%;max-width:200px;max-height:200px;object-fit:contain;" />`
+  }
+  // Check if it's a data URL with utf-8 (incorrect format) - FIX THIS CASE
+  else if (qrCodeSVG.startsWith('data:image/svg+xml;utf-8;base64,')) {
+    const fixedDataUrl = qrCodeSVG.replace('data:image/svg+xml;utf-8;base64,', 'data:image/svg+xml;base64,')
+    htmlContent = `<img src="${fixedDataUrl}" alt="QR Code" style="width:100%;height:100%;max-width:200px;max-height:200px;object-fit:contain;" />`
+  }
+  // Check if it's a data URL with just utf-8 (missing base64)
+  else if (qrCodeSVG.startsWith('data:image/svg+xml;utf-8,')) {
+    const fixedDataUrl = qrCodeSVG.replace('data:image/svg+xml;utf-8,', 'data:image/svg+xml;base64,')
+    htmlContent = `<img src="${fixedDataUrl}" alt="QR Code" style="width:100%;height:100%;max-width:200px;max-height:200px;object-fit:contain;" />`
+  }
+  // Check if it's base64 (no data: prefix)
+  else if (qrCodeSVG.match(/^[A-Za-z0-9+/=]+$/)) {
+    htmlContent = `<img src="data:image/svg+xml;base64,${qrCodeSVG}" alt="QR Code" style="width:100%;height:100%;max-width:200px;max-height:200px;object-fit:contain;" />`
+  }
+  // Check if it's a URL
+  else if (qrCodeSVG.startsWith('http')) {
+    htmlContent = `<img src="${qrCodeSVG}" alt="QR Code" style="width:100%;height:100%;max-width:200px;max-height:200px;object-fit:contain;" />`
+  }
+  // Unknown format - show fallback
+  else {
+    showFallbackQR(container)
+    return
+  }
+  
+  container.innerHTML = htmlContent
+  
+  const svg = container.querySelector('svg')
+  if (svg) {
+    svg.style.width = '100%'
+    svg.style.height = '100%'
+    svg.style.maxWidth = '200px'
+    svg.style.maxHeight = '200px'
+    if (!svg.getAttribute('viewBox')) {
+      svg.setAttribute('viewBox', '0 0 200 200')
+    }
+  }
+}
+
+
+// Fallback when QR code is not available
+function showFallbackQR(container) {
+  const secretEl = document.getElementById('mfa-secret-code')
+  const secret = secretEl ? secretEl.textContent : 'No secret available'
+  
+  container.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:var(--space-3);padding:var(--space-4);">
+      <span style="font-size:48px;">🔑</span>
+      <p style="color:var(--text-secondary);font-size:var(--text-sm);text-align:center;max-width:280px;margin:0;">
+        Enter this code manually in your authenticator app:
+      </p>
+      <div style="background:var(--bg-page);padding:var(--space-3);border-radius:var(--radius-md);border:2px dashed var(--border-color);width:100%;text-align:center;">
+        <code style="font-family:monospace;font-size:18px;font-weight:bold;letter-spacing:2px;word-break:break-all;">
+          ${secret}
+        </code>
+      </div>
+    </div>
+  `
+}
+// Verify the 6-digit code
+async function verifyMFA() {
+  const codeInput = document.getElementById('mfa-verify-code')
+  const errorEl    = document.getElementById('mfa-error')
+  const errorText  = document.getElementById('mfa-error-text')
+  const verifyBtn  = document.getElementById('mfa-verify-btn')
+  const loading    = document.getElementById('mfa-loading')
+  const code       = codeInput.value.replace(/\D/g, '')
+  const group      = document.querySelector('#mfa-step-qr .mfa-code-group')
+
+  if (code.length !== 6) {
+    errorText.textContent = 'Please enter a valid 6-digit code'
+    errorEl.hidden = false
+    return
+  }
+
+  try {
+    loading.hidden = false
+    verifyBtn.disabled = true
+
+    const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+      factorId: mfaFactorId
+    })
+    if (challengeError) throw challengeError
+    mfaChallengeId = challengeData.id
+
+    const { error: verifyError } = await supabase.auth.mfa.verify({
+      factorId: mfaFactorId,
+      challengeId: mfaChallengeId,
+      code: code
+    })
+    if (verifyError) throw verifyError
+
+    showSuccessState()
+    await checkMFAStatus()
+
+  } catch (err) {
+    console.error('Verification error:', err)
+    loading.hidden = true
+    verifyBtn.disabled = false
+
+    errorText.textContent = 'Invalid verification code. Please check your authenticator app and try again.'
+    errorEl.hidden = false
+
+    codeInput.value = ''
+    const boxes = Array.from(document.querySelectorAll('#mfa-step-qr .mfa-code-box'))
+    boxes.forEach(b => b.value = '')
+
+    group?.classList.add('mfa-code-group--error')
+    setTimeout(() => group?.classList.remove('mfa-code-group--error'), 400)
+
+    boxes[0]?.focus()
+  }
+}
+// Show success state
+function showSuccessState() {
+  const qrStep = document.getElementById('mfa-step-qr')
+  const successStep = document.getElementById('mfa-step-success')
+  const footer = document.getElementById('modal-2fa-footer')
+  const loading = document.getElementById('mfa-loading')
+  
+  qrStep.hidden = true
+  successStep.hidden = false
+  footer.hidden = true
+  loading.hidden = true
+  
+  // Close after 3 seconds
+  setTimeout(() => {
+    close2FAModal()
+    showToast('Two-factor authentication enabled successfully!')
+  }, 3000)
+}
+
+// Disable 2FA
+async function disable2FA() {
+  try {
+    const { data: factors } = await supabase.auth.mfa.listFactors()
+    const totpFactors = factors.totp || []
+    
+    if (totpFactors.length === 0) {
+      showToast('No 2FA factors found')
+      return
+    }
+    
+    // Show loading/confirm
+    showToast('Disabling 2FA...')
+    
+    // Unenroll all TOTP factors
+    for (const factor of totpFactors) {
+      const { error } = await supabase.auth.mfa.unenroll({
+        factorId: factor.id
+      })
+      if (error) throw error
+    }
+    
+    showToast('Two-factor authentication has been disabled')
+    await checkMFAStatus()
+    
+    // Reset state
+    mfaFactorId = null
+    mfaChallengeId = null
+    mfaSecret = null
+    
+    // Update UI
+    updateMFAUI(false)
+    
+  } catch (err) {
+    console.error('Error disabling 2FA:', err)
+    showToast('Failed to disable 2FA: ' + err.message)
+  }
+}
+
+// Update the MFA button click handler
+async function setupMFAButton() {
+  const mfaBtn = document.getElementById('enable-mfa-btn')
+  if (mfaBtn) {
+    mfaBtn.addEventListener('click', async function(e) {
+      e.preventDefault()
+
+      if (currentProfile.mfa_enabled) {
+        await requestDisableMfa()
+        return
+      }
+
+      await enable2FA()
+    })
+  }
+}
+/* ── Disable 2FA — wallet guard + step-up re-auth ─────────────── */
+
+async function requestDisableMfa() {
+  // Re-fetch balance instead of trusting the cached profile — avoids a
+  // stale-tab bypass if the wallet was emptied in another tab/session.
+  const { data: fresh } = await supabase
+    .from('users')
+    .select('wallet_balance_cents')
+    .eq('id', currentUser.id)
+    .single()
+
+  const balance = fresh?.wallet_balance_cents ?? currentProfile.wallet_balance_cents ?? 0
+  if (balance > 0) {
+    showToast('Withdraw your balance to $0 before disabling 2FA')
+    return
+  }
+
+  const boxes = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'))
+  boxes.forEach(b => b.value = '')
+  document.getElementById('disable-mfa-error').hidden = true
+  document.getElementById('disable-mfa-confirm-btn').disabled = true
+
+  openModal('modal-disable-mfa')
+  setTimeout(() => boxes[0]?.focus(), 200)
+}
+
+function bindDisableMfaModal() {
+  const boxes      = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'))
+  const confirmBtn = document.getElementById('disable-mfa-confirm-btn')
+  const errorEl    = document.getElementById('disable-mfa-error')
+
+  boxes.forEach((box, i) => {
+    box.addEventListener('input', () => {
+      box.value = box.value.replace(/\D/g, '').slice(0, 1)
+      errorEl.hidden = true
+      if (box.value && i < boxes.length - 1) boxes[i + 1].focus()
+      confirmBtn.disabled = boxes.map(b => b.value).join('').length !== 6
+    })
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus()
+    })
+  })
+
+  confirmBtn.addEventListener('click', confirmDisableMfa)
+}
+
+async function confirmDisableMfa() {
+  const boxes      = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'))
+  const errorEl    = document.getElementById('disable-mfa-error')
+  const confirmBtn = document.getElementById('disable-mfa-confirm-btn')
+  const code       = boxes.map(b => b.value).join('')
+  if (code.length !== 6) return
+
+  confirmBtn.disabled = true
+  confirmBtn.textContent = 'Verifying…'
+
+  try {
+    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+    if (listError) throw listError
+    const totpFactor = factors?.totp?.[0]
+    if (!totpFactor) throw new Error('No 2FA factor found')
+
+    // Step-up proof: must produce a *current* valid code before removal.
+    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: totpFactor.id })
+    if (challengeError) throw challengeError
+
+    const { error: verifyError } = await supabase.auth.mfa.verify({
+      factorId: totpFactor.id,
+      challengeId: challenge.id,
+      code,
+    })
+    if (verifyError) throw verifyError
+
+    const { error: unenrollError } = await supabase.auth.mfa.unenroll({ factorId: totpFactor.id })
+    if (unenrollError) throw unenrollError
+
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ mfa_enabled: false })
+      .eq('id', currentUser.id)
+    if (updateError) throw updateError
+
+    currentProfile.mfa_enabled = false
+    await renderMfaStatus()
+    closeAllModals()
+    showToast('Two-factor authentication disabled')
+
+  } catch (err) {
+    errorEl.textContent = 'Incorrect code. Please try again.'
+    errorEl.hidden = false
+    boxes.forEach(b => b.value = '')
+    boxes[0]?.focus()
+  } finally {
+    confirmBtn.disabled = false
+    confirmBtn.textContent = 'Confirm & disable'
+  }
+}
+// Add MFA status check to the init function
+// Call this in your existing init() function
+
+/* ── Run ─────────────────────────────────────────────────────── */
+
+init()

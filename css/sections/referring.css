@@ -110,7 +110,7 @@
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
   margin-bottom: var(--space-1);
-}
+}   
 
 .ref-stat-card__value {
   font-size: var(--text-2xl);

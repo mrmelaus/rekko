@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings · Rekko</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/sections/settings.css" />
+</head>
+<body class="page">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar__logo">rekko</div>
+    <div class="topbar__right">
+      <div class="wallet-chip" onclick="window.location.href='referring.html'">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+          <line x1="12" y1="12" x2="12" y2="16"/>
+          <line x1="10" y1="14" x2="14" y2="14"/>
+        </svg>
+        <span id="wallet-balance">$0</span>
+      </div>
+      <div class="avatar" id="user-avatar">—</div>
+    </div>
+  </header>
+
+  <!-- TAB BAR -->
+  <nav class="tab-bar" aria-label="Main navigation">
+    <div class="tab-item" data-tab="dashboard" onclick="window.location.href='index.html'">Dashboard</div>
+    <div class="tab-item" data-tab="referring" onclick="window.location.href='referring.html'">I'm referring</div>
+    <div class="tab-item" data-tab="offering" onclick="window.location.href='offering.html'">I'm offering</div>
+    <div class="tab-item tab-item--active-neutral" data-tab="settings">Settings</div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main settings-main">
+    <div class="container">
+      <div class="settings-col">
+
+        <div class="settings-header">
+          <div class="settings-header__title">Settings</div>
+        </div>
+
+        <!-- ════════ PROFILE ════════ -->
+        <div class="settings-card" id="section-profile">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Profile</div>
+              <div class="settings-card__sub">Your identity on Rekko</div>
+            </div>
+          </div>
+
+          <div class="settings-photo-row">
+            <div class="settings-photo-row__avatar" id="profile-avatar">—</div>
+            <button class="btn btn-ghost btn-sm" id="change-photo-btn">Change photo</button>
+          </div>
+
+          <form id="profile-form">
+            <div class="settings-field-grid">
+              <div class="field">
+                <label class="label" for="profile-name">Display name</label>
+                <input class="input" type="text" id="profile-name" name="full_name" required />
+                <div class="field__hint">What people see on Rekko — doesn't need to be your full legal name</div>
+              </div>
+              <div class="field">
+                <label class="label" for="profile-mobile">Mobile</label>
+                <input class="input" type="tel" id="profile-mobile" name="mobile" required />
+              </div>
+              <div class="field field--full">
+                <label class="label" for="profile-email">Email</label>
+                <input class="input" type="email" id="profile-email" name="email" disabled />
+                <div class="field__hint">Contact support to change your email address</div>
+              </div>
+              <div class="field">
+                <label class="label" for="profile-industry">Primary industry</label>
+                <select class="select" id="profile-industry" name="industry" required>
+                  <option value="mortgage">Mortgage Broking</option>
+                  <option value="real_estate">Real Estate Sales</option>
+                  <option value="solar">Solar Installation</option>
+                  <option value="financial_planning">Financial Planning</option>
+                  <option value="conveyancing">Conveyancing</option>
+                  <option value="property_management">Property Management</option>
+                  <option value="home_building">Home Building</option>
+                  <option value="earthmoving">Earthmoving Equipment</option>
+                  <option value="insurance">Insurance</option>
+                  <option value="accounting">Accounting & Bookkeeping</option>
+                  <option value="legal">Legal Services</option>
+                  <option value="trades">Construction Trades</option>
+                  <option value="it">IT Support & Managed Services</option>
+                  <option value="automotive">Automotive</option>
+                  <option value="allied_health">Allied Health</option>
+                  <option value="car_finance">Car Finance & Personal Loans</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label" for="profile-state">Primary state</label>
+                <select class="select" id="profile-state" name="state" required>
+                  <option value="NSW">New South Wales</option>
+                  <option value="VIC">Victoria</option>
+                  <option value="QLD">Queensland</option>
+                  <option value="WA">Western Australia</option>
+                  <option value="SA">South Australia</option>
+                  <option value="TAS">Tasmania</option>
+                  <option value="ACT">Australian Capital Territory</option>
+                  <option value="NT">Northern Territory</option>
+                </select>
+              </div>
+            </div>
+          </form>
+
+          <div class="settings-card__footer">
+            <button class="btn btn-primary btn-sm" id="save-profile-btn">Save changes</button>
+          </div>
+        </div>
+
+        <!-- ════════ VERIFICATION ════════ -->
+        <div class="settings-card" id="section-verification">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Verification</div>
+              <div class="settings-card__sub">Build trust with the people you refer and work with</div>
+            </div>
+            <span class="settings-verify-badge" id="verify-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span id="verify-badge-text">Unverified</span>
+            </span>
+          </div>
+
+          <!-- Top performer badge — shown separately, performance not identity -->
+          <div id="performer-badge-row" hidden style="margin-bottom: var(--space-3);">
+            <span class="settings-performer-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/>
+                <path d="M7 6H4a1 1 0 0 0-1 1v1a3 3 0 0 0 3 3M17 6h3a1 1 0 0 1 1 1v1a3 3 0 0 1-3 3"/>
+              </svg>
+              Top performer
+            </span>
+          </div>
+
+          <!-- State: unverified or identity_verified — show upgrade path -->
+          <div id="verify-upgrade-block">
+            <div class="settings-verify-cta">
+              <div class="settings-verify-cta__text" id="verify-cta-text">
+                Verify your government ID to unlock the full trust badge and appear higher in referrer searches.
+              </div>
+              <button class="btn btn-primary btn-sm" id="start-verification-btn">Verify my ID</button>
+            </div>
+
+            <!-- Legal name + upload — shown once user starts the flow -->
+            <div id="verify-form-block" hidden style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--border);">
+              <div class="field">
+                <label class="label" for="legal-name-input">Legal name</label>
+                <input class="input" type="text" id="legal-name-input" placeholder="Exactly as it appears on your ID" />
+                <div class="field__hint">This must match your government ID and will later be checked against your bank account name. It won't be shown publicly — your display name above is what people see.</div>
+              </div>
+
+              <div class="settings-upload-row" id="id-upload-row">
+                <div>
+                  <div class="settings-upload-row__label">Driver's licence or passport</div>
+                  <div class="settings-upload-row__filename" id="id-upload-filename"></div>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="id-upload-trigger">Upload</button>
+                <input type="file" id="id-upload-input" accept="image/*,.pdf" hidden />
+              </div>
+
+              <div class="field__hint" style="margin-top: var(--space-2);">
+                Documents are reviewed manually during early access. Automated verification is coming soon.
+              </div>
+
+              <div style="margin-top: var(--space-3); display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary btn-sm" id="submit-verification-btn" disabled>Submit for verification</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- State: credential_verified — show confirmation, no CTA -->
+          <div class="settings-verify-detail" id="verify-confirmed-detail" hidden>
+            ID verified on <span id="verify-confirmed-date">—</span>. Your profile shows a verified badge to everyone you refer or work with.
+          </div>
+        </div>
+
+        <!-- ════════ BANK & PAYOUTS ════════ -->
+        <div class="settings-card" id="section-bank">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Bank & payouts</div>
+              <div class="settings-card__sub">Where your referral earnings get paid out</div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row__left">
+              <div class="settings-row__label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="9" width="20" height="11" rx="1"/><path d="M2 9l10-6 10 6"/><line x1="6" y1="13" x2="6" y2="17"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="18" y1="13" x2="18" y2="17"/>
+                </svg>
+                <span id="bank-display">No bank account on file</span>
+              </div>
+            </div>
+            <div class="settings-row__right">
+              <button class="btn btn-ghost btn-sm" id="change-bank-btn">Add bank account</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row__left">
+              <div class="settings-row__sub">Minimum withdrawal $20 · Fee $3.00 per withdrawal</div>
+            </div>
+            <div class="settings-row__right">
+              <a href="referring.html" class="ref-link" style="margin-left:0;">View withdrawal history →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ════════ BILLING & SUBSCRIPTION ════════ -->
+        <div class="settings-card" id="section-billing">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Billing & subscription</div>
+              <div class="settings-card__sub">Your current Rekko plan</div>
+            </div>
+            <span class="settings-tier-badge" id="billing-tier-badge">Free tier</span>
+          </div>
+          <div class="settings-billing-note">
+            Upgrade options coming soon. The free tier includes 1 offer created, 1 offer promoted and a standard QR code.
+          </div>
+        </div>
+
+        <!-- ════════ NOTIFICATIONS ════════ -->
+        <div class="settings-card" id="section-notifications">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Notifications</div>
+              <div class="settings-card__sub">How Rekko keeps you updated</div>
+            </div>
+          </div>
+          <div class="settings-billing-note" style="border-top:none; padding-top:0; margin-top:0;">
+            You'll receive in-app and email notifications for leads, conversions and payouts. SMS preferences are coming soon.
+          </div>
+        </div>
+
+        <!-- ════════ SECURITY ════════ -->
+        <div class="settings-card" id="section-security">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Security</div>
+              <div class="settings-card__sub">Keep your account secure</div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row__left">
+              <div class="settings-row__label">Password</div>
+            </div>
+            <div class="settings-row__right">
+              <button class="btn btn-ghost btn-sm" id="change-password-btn">Change password</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row__left">
+              <div class="settings-row__label">Two-factor authentication</div>
+              <div class="settings-row__sub" id="mfa-status-sub">Required once your wallet holds a balance</div>
+            </div>
+            <div class="settings-row__right">
+              <button class="btn btn-primary btn-sm" id="enable-mfa-btn">Enable 2FA</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row__left">
+              <div class="settings-row__label">All devices</div>
+              <div class="settings-row__sub">Sign out everywhere, including this device</div>
+            </div>
+            <div class="settings-row__right">
+              <button class="btn btn-ghost btn-sm" id="logout-everywhere-btn">Log out everywhere</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ════════ DANGER ZONE ════════ -->
+        <div class="settings-card settings-card--danger" id="section-danger">
+          <div class="settings-card__header">
+            <div>
+              <div class="settings-card__title">Danger zone</div>
+              <div class="settings-card__sub">Irreversible account actions</div>
+            </div>
+          </div>
+
+          <div class="settings-danger-row">
+            <div>
+              <div class="settings-danger-row__label">Deactivate account</div>
+              <div class="settings-danger-row__sub">Pause your account. You can reactivate anytime by logging back in.</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="deactivate-btn">Deactivate</button>
+          </div>
+
+          <div class="settings-danger-row">
+            <div>
+              <div class="settings-danger-row__label">Delete account</div>
+              <div class="settings-danger-row__sub">Permanently remove your account and personal data. This cannot be undone.</div>
+            </div>
+            <button class="btn btn-danger btn-sm" id="delete-account-btn">Delete account</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ADD BANK ACCOUNT MODAL -->
+  <div class="modal-backdrop" id="modal-bank">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Add bank account</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <div class="field__hint" style="margin-bottom: var(--space-4);">
+        Withdrawals are processed manually during early access — the team verifies each request before transfer.
+      </div>
+
+      <div class="field">
+        <label class="label">Legal name on file</label>
+        <input class="input" type="text" id="bank-legal-name-display" disabled />
+        <div class="field__hint" id="bank-legal-name-hint">Set your legal name in the Verification section above first</div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="bank-account-name-input">Name on bank account</label>
+        <input class="input" type="text" id="bank-account-name-input" placeholder="Must match your legal name" />
+        <div class="field__error" id="error-bank-name-match" hidden>This doesn't match your legal name on file. Please check for typos, or update your legal name in Verification if it has changed.</div>
+      </div>
+
+      <div class="settings-field-grid">
+        <div class="field">
+          <label class="label" for="bank-bsb-input">BSB</label>
+          <input class="input" type="text" id="bank-bsb-input" placeholder="000-000" maxlength="7" />
+          <div class="settings-bsb-hint" id="bsb-bank-hint" hidden>
+            <svg id="bsb-hint-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+            <span id="bsb-hint-text"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="bank-account-input">Account number</label>
+          <input class="input" type="text" id="bank-account-input" placeholder="12345678" />
+        </div>
+      </div>
+
+      <div class="modal__footer">
+        <button class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button class="btn btn-primary" id="confirm-bank-btn">Save bank account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEACTIVATE MODAL -->
+  <div class="modal-backdrop" id="modal-deactivate">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Deactivate your account?</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);">
+        Your offers will pause and your referral links will stop accepting new leads. You can reactivate anytime by logging back in.
+      </p>
+      <div class="modal__footer">
+        <button class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button class="btn btn-danger" id="confirm-deactivate-btn">Deactivate account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE ACCOUNT MODAL -->
+  <div class="modal-backdrop" id="modal-delete">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Delete your account</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <!-- Blocked state — shown if user has active offers / pending conversions / wallet balance -->
+      <div id="delete-blocked" hidden>
+        <div class="settings-delete-block" id="delete-blocked-reason">
+          You can't delete your account while you have live offers, pending conversions, or a wallet balance. Resolve these first.
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn-ghost" data-modal-close>Close</button>
+        </div>
+      </div>
+
+      <!-- Confirm state — shown if clear to delete -->
+      <div id="delete-confirm">
+        <div class="settings-delete-block">
+          This permanently deletes your account and personal data. Financial records are retained for compliance. This cannot be undone.
+        </div>
+        <div class="settings-delete-confirm-label">Type DELETE to confirm</div>
+        <input class="input settings-delete-confirm-input" type="text" id="delete-confirm-input" placeholder="DELETE" autocomplete="off" />
+        <div class="modal__footer">
+          <button class="btn btn-ghost" data-modal-close>Cancel</button>
+          <button class="btn btn-danger" id="confirm-delete-btn" disabled>Delete my account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- 2FA ENABLE MODAL -->
+  <div class="modal-backdrop" id="modal-2fa">
+    <div class="modal modal--2fa">
+      <div class="modal__header">
+        <div class="modal__title" id="modal-2fa-title">Set up two-factor authentication</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal__body" id="modal-2fa-body">
+        <!-- STEP 1: QR Code -->
+        <div id="mfa-step-qr">
+          <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);margin-bottom:var(--space-4);">
+            Scan the QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, or Authy).
+          </p>
+          
+          <div style="display:flex;flex-direction:column;align-items:center;margin:var(--space-4) 0;">
+            <div id="mfa-qr-container" style="background:white;padding:var(--space-4);border-radius:var(--radius-lg);border:var(--border);">
+              <div id="mfa-qr-code" style="width:200px;height:200px;display:flex;align-items:center;justify-content:center;">
+                <!-- QR code will be injected here -->
+                <span style="color:var(--text-tertiary);font-size:var(--text-sm);">Loading QR code...</span>
+              </div>
+            </div>
+            
+            <div style="margin-top:var(--space-3);text-align:center;width:100%;">
+              <div style="font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:var(--space-1);">Can't scan? Enter this code manually:</div>
+              <code id="mfa-secret-code" style="font-family:var(--font-mono);font-size:var(--text-sm);background:var(--bg-page);padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);border:var(--border);user-select:all;">Loading...</code>
+              <button class="btn btn-ghost btn-sm" id="mfa-copy-secret" style="margin-left:var(--space-2);">Copy</button>
+            </div>
+          </div>
+
+          <div style="margin-top:var(--space-4);padding-top:var(--space-4);border-top:var(--border);">
+            <div class="field">
+              <label class="label" for="mfa-verify-code">Enter 6-digit code from your authenticator app</label>
+              <!-- NEW -->
+              <div class="mfa-code-group" id="mfa-code-group">
+                <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
+                <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+                <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+                <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+                <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+                <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+              </div>
+              <input type="hidden" id="mfa-verify-code">
+              <div class="mfa-error-banner" id="mfa-error" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="mfa-error-text">Invalid verification code. Please try again.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Success (shown after verification) -->
+        <div id="mfa-step-success" hidden>
+          <div style="display:flex;flex-direction:column;align-items:center;padding:var(--space-8) 0;">
+            <div class="mfa-success-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </div>
+            <div style="font-size:var(--text-lg);font-weight:var(--font-medium);color:var(--text-primary);margin-bottom:var(--space-2);">2FA successfully enabled!</div>
+            <div style="font-size:var(--text-sm);color:var(--text-secondary);text-align:center;max-width:320px;">
+              Your account is now more secure. You'll need your authenticator app to log in from new devices.
+            </div>
+          </div>
+        </div>
+
+      <div class="modal__footer" id="modal-2fa-footer">
+        <button class="btn btn-ghost" id="mfa-cancel-btn" data-modal-close>Cancel</button>
+        <button class="btn btn-primary" id="mfa-verify-btn" disabled>Verify & enable</button>
+      </div>
+
+      <!-- Loading state overlay -->
+      <div id="mfa-loading" class="modal-loading" hidden>
+        <div class="modal-loading__spinner"></div>
+        <div style="margin-top:var(--space-2);font-size:var(--text-sm);color:var(--text-secondary);">Verifying...</div>
+      </div>
+    </div>
+  </div>
+
+   <!-- 2FA DISABLE MODAL — re-auth required before turning off 2FA -->
+  <div class="modal-backdrop" id="modal-disable-mfa">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title">Confirm to disable 2FA</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);margin-bottom:var(--space-4);">
+        Enter the current 6-digit code from your authenticator app to confirm you still hold this device.
+      </p>
+
+      <div class="mfa-code-group" id="disable-mfa-code-group">
+        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
+        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+      </div>
+      <div class="field__error" id="disable-mfa-error" hidden>Incorrect code. Please try again.</div>
+
+      <div class="modal__footer">
+        <button class="btn btn-ghost" data-modal-close>Cancel</button>
+        <button class="btn btn-danger" id="disable-mfa-confirm-btn" disabled>Confirm &amp; disable</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="settings-toast" id="settings-toast" hidden></div>
+
+  <script type="module" src="../js/pages/settings.js"></script>
+
+</body>
+</html>

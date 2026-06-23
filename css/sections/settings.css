@@ -1,0 +1,497 @@
+/* ============================================================
+   REKKO — SETTINGS PAGE
+   css/sections/settings.css
+   Single scrolling column, stacked section cards. No sub-nav —
+   horizontal tab bar (Dashboard / Referring / Offering / Settings)
+   is the only navigation level.
+   ============================================================ */
+
+/* ── Page shell ──────────────────────────────────────────────── */
+
+.settings-main {
+  padding-top: var(--space-6) !important;
+}
+
+.settings-col {
+  max-width: 640px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-8);
+}
+
+.settings-header {
+  margin-bottom: var(--space-2);
+}
+
+.settings-header__title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+}
+
+.settings-header__sub {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* ── Section card ────────────────────────────────────────────── */
+
+.settings-card {
+  background: var(--bg-surface);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  scroll-margin-top: calc(var(--topbar-height) + 60px);
+}
+
+.settings-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.settings-card__title {
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+  margin-bottom: 2px;
+}
+
+.settings-card__sub {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.settings-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+}
+
+/* ── Profile photo row ───────────────────────────────────────── */
+
+.settings-photo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border);
+}
+
+.settings-photo-row__avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: var(--tracking-wide);
+}
+
+/* ── Field grid ──────────────────────────────────────────────── */
+
+.settings-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.settings-field-grid .field--full { grid-column: 1 / -1; }
+
+@media (max-width: 560px) {
+  .settings-field-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Verification badge ──────────────────────────────────────── */
+
+.settings-verify-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.settings-verify-badge--unverified {
+  background: var(--color-slate-100);
+  color: var(--color-slate-600);
+}
+
+.settings-verify-badge--identity {
+  background: var(--color-teal-50);
+  color: var(--color-teal-600);
+}
+
+.settings-verify-badge--credential {
+  background: var(--color-teal-400);
+  color: var(--color-teal-50);
+}
+
+.settings-verify-badge svg { flex-shrink: 0; }
+
+/* Top performer — separate amber badge, performance not identity */
+.settings-performer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  background: var(--color-amber-50);
+  color: var(--color-amber-800);
+  white-space: nowrap;
+}
+
+/* Verification body content */
+.settings-verify-detail {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.settings-verify-cta {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.settings-verify-cta__text {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  max-width: 360px;
+  line-height: var(--leading-normal);
+}
+
+/* ID upload dropzone */
+.settings-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-page);
+  border: 1px dashed var(--border-color-default);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-3);
+}
+
+.settings-upload-row__label {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.settings-upload-row__filename {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  font-weight: var(--font-medium);
+}
+
+/* ── Generic row — bank, password, sessions etc ────────────── */
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border);
+}
+
+.settings-row:first-of-type { border-top: none; padding-top: 0; }
+
+.settings-row__left { flex: 1; min-width: 0; }
+
+.settings-row__label {
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-row__sub {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.settings-row__right {
+  flex-shrink: 0;
+}
+
+/* ── Tier badge — billing section ────────────────────────────── */
+
+.settings-tier-badge {
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-slate-100);
+  color: var(--color-slate-600);
+  white-space: nowrap;
+}
+
+.settings-billing-note {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+  margin-top: var(--space-4);
+}
+
+/* ── Danger zone ─────────────────────────────────────────────── */
+
+.settings-card--danger {
+  border-color: var(--color-danger-border);
+}
+
+.settings-card--danger .settings-card__title {
+  color: var(--color-danger-text);
+}
+
+.settings-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: var(--border);
+}
+
+.settings-danger-row:first-of-type { border-top: none; padding-top: 0; }
+
+.settings-danger-row__label {
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.settings-danger-row__sub {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  max-width: 360px;
+  line-height: var(--leading-normal);
+}
+
+/* ── Delete confirmation modal ───────────────────────────────── */
+
+.settings-delete-block {
+  background: var(--color-danger-bg);
+  border: 0.5px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-danger-text);
+  line-height: var(--leading-normal);
+  margin-bottom: var(--space-4);
+}
+
+.settings-delete-confirm-label {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.settings-delete-confirm-input {
+  font-family: var(--font-mono);
+}
+
+/* ── Toast (reuses pattern from offering/referring) ──────────── */
+
+.settings-toast {
+  position: fixed;
+  bottom: var(--space-6);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-slate-900);
+  color: white;
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-full);
+  z-index: var(--z-toast);
+  pointer-events: none;
+}
+
+[hidden] { display: none !important; }
+
+
+/* ── BSB lookup hint — found / not-found / loading states ───── */
+
+.settings-bsb-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.settings-bsb-hint svg { flex-shrink: 0; margin-top: 1px; }
+
+.settings-bsb-hint--loading {
+  color: var(--text-tertiary);
+}
+
+.settings-bsb-hint--found {
+  color: var(--color-teal-600);
+}
+
+.settings-bsb-hint--notfound {
+  color: var(--color-amber-600);
+}
+
+/* ── 2FA Modal ──────────────────────────────────────────────── */
+
+.modal--2fa {
+  max-width: 480px;
+}
+
+.modal-loading {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  z-index: 10;
+}
+
+.modal-loading__spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--color-teal-400);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Ensure modal has position:relative for loading overlay */
+.modal {
+  position: relative;
+}
+
+/* QR Code container */
+#mfa-qr-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: white;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: var(--border);
+  min-height: 200px;
+  min-width: 200px;
+}
+
+#mfa-qr-code {
+  width: 200px;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#mfa-qr-code img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+#mfa-qr-code svg {
+  width: 100%;
+  height: 100%;
+  max-width: 200px;
+  max-height: 200px;
+}
+
+.mfa-code-group { display: flex; gap: var(--space-2); justify-content: center; }
+
+.mfa-code-box {
+  width: 44px;
+  height: 52px;
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.mfa-code-box:focus {
+  border-color: var(--color-teal-400);
+  box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.12);
+}
+
+.mfa-success-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.mfa-error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-3);
+  border: 0.5px solid var(--color-danger-border);
+}
+.mfa-error-banner svg { flex-shrink: 0; }
+
+/* Shake + red outline on the boxes themselves — reinforces the banner */
+.mfa-code-group--error .mfa-code-box {
+  border-color: var(--color-danger-border);
+  animation: mfa-shake 0.3s ease;
+}
+
+@keyframes mfa-shake {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-4px); }
+  75%      { transform: translateX(4px); }
+}

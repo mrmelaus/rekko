@@ -1,18 +1,12 @@
 /* ============================================================
    REKKO — SIGNUP PAGE SCRIPT
-   Handles signup.html — 2 step onboarding.
-   No Supabase yet — mock for design previewing.
-   Replace MOCK block with real Supabase call when ready.
+   Wired to Supabase Auth + public.users insert.
    ============================================================ */
 
-/* ── Mock ───────────────────────────────────────────────────────
-   SIMULATE:
-     'success'  → account created, redirects to dashboard
-     'error'    → email already in use error
-──────────────────────────────────────────────────────────────── */
-const SIMULATE = 'success'
+import { supabase, getUser } from '../lib/supabase.js'
 
 /* ── State ───────────────────────────────────────────────────── */
+
 let currentStep = 1
 
 const formData = {
@@ -26,7 +20,14 @@ const formData = {
 
 /* ── Init ────────────────────────────────────────────────────── */
 
-function init() {
+async function init() {
+  // If already logged in, skip to dashboard
+  const user = await getUser()
+  if (user) {
+    window.location.href = '/dashboard/index.html'
+    return
+  }
+
   checkInvite()
   bindStep1()
   bindStep2()
@@ -56,7 +57,6 @@ function goToStep(step) {
 
   updateStepIndicator(step)
 
-  // Hide login prompt on done step
   const loginPrompt = document.getElementById('login-prompt')
   if (loginPrompt) loginPrompt.hidden = step === 3
 }
@@ -69,7 +69,6 @@ function updateStepIndicator(step) {
     else if (i + 1 === step) dot.classList.add('auth-step--active')
   })
 
-  // Hide indicator on done step
   const indicator = document.getElementById('step-indicator')
   if (indicator) indicator.hidden = step === 3
 }
@@ -127,26 +126,49 @@ function bindStep2() {
     setLoading(true)
 
     try {
-      // Replace with real Supabase call:
-      // const { data, error } = await supabase.auth.signUp({
-      //   email: formData.email,
-      //   password: formData.password,
-      //   options: { data: {
-      //     full_name: formData.full_name,
-      //     mobile: formData.mobile,
-      //     industry: formData.industry,
-      //     state: formData.state,
-      //   }}
-      // })
-      // if (error) throw error
+      // 1. Create auth user
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email:    formData.email,
+        password: formData.password,
+        options: {
+          data: { full_name: formData.full_name }
+        }
+      })
+      if (authError) throw authError
 
-      await fakeDelay(800)
+      const userId = authData.user.id
 
-      if (SIMULATE === 'error') {
-        throw new Error('An account with this email already exists')
-      }
+      // 2. Insert into public.users
+      const { error: profileError } = await supabase
+        .from('users')
+        .insert({
+          id:                  userId,
+          full_name:           formData.full_name,
+          email:               formData.email,
+          mobile:              formData.mobile,
+          industry:            formData.industry,
+          role_type:           'sole_trader',
+          primary_state:       formData.state,
+          verification_status: 'unverified',
+          wallet_balance_cents: 0,
+          rating_count:        0,
+          subscription_tier:   'free',
+          is_active:           true,
+        })
+      if (profileError) throw profileError
 
-      await handlePostSignup()
+      // 3. Create free subscription record
+      const { error: subError } = await supabase
+        .from('subscriptions')
+        .insert({
+          user_id:          userId,
+          tier:             'free',
+          monthly_fee_cents: 0,
+          status:           'active',
+        })
+      if (subError) throw subError
+
+      await handlePostSignup(userId)
 
     } catch (err) {
       setLoading(false)
@@ -178,15 +200,27 @@ function validateStep2() {
 
 /* ── Post signup ─────────────────────────────────────────────── */
 
-async function handlePostSignup() {
+async function handlePostSignup(userId) {
   const offerCode  = sessionStorage.getItem('rekko:invite_code')
   const offerTitle = sessionStorage.getItem('rekko:invite_title')
 
-  // Handle invite — create referral_link record
-  // Replace with real API call:
-  // if (offerCode) await api.referralLinks.create(offerCode)
+  if (offerCode) {
+    const { data: offer } = await supabase
+      .from('offers')
+      .select('id')
+      .eq('invite_code', offerCode)
+      .single()
 
-  // Update done message
+    if (offer) {
+      await supabase.from('referral_links').insert({
+        offer_id: offer.id,
+        referrer_user_id: userId,
+        unique_code: 'R-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+        status: 'active',
+      })
+    }
+  }
+
   const msg = document.getElementById('done-message')
   if (msg) {
     msg.textContent = offerCode
@@ -194,16 +228,14 @@ async function handlePostSignup() {
       : `Welcome to Rekko, ${formData.full_name.split(' ')[0]}. Your account is ready.`
   }
 
-  // Clear invite from session
   sessionStorage.removeItem('rekko:invite_code')
   sessionStorage.removeItem('rekko:invite_title')
 
   goToStep(3)
   setLoading(false)
 
-  // Redirect to dashboard after brief pause
   setTimeout(() => {
-    window.location.href = '../dashboard/index.html'
+    window.location.href = '/dashboard/index.html'
   }, 2000)
 }
 
@@ -220,7 +252,6 @@ function setFieldError(errorId, show) {
 }
 
 function showStepError(message) {
-  // Reuse auth-error pattern — inject above submit button
   let errorEl = document.getElementById('step2-error')
   if (!errorEl) {
     errorEl = document.createElement('div')
@@ -245,12 +276,6 @@ function setLoading(loading) {
   btn.classList.toggle('btn--loading', loading)
   btn.textContent = loading ? 'Creating account…' : 'Create account'
   btn.disabled    = loading
-}
-
-/* ── Utility ─────────────────────────────────────────────────── */
-
-function fakeDelay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms))
 }
 
 /* ── Run ─────────────────────────────────────────────────────── */

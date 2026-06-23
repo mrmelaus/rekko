@@ -1,134 +1,143 @@
 /* ============================================================
-   REKKO — DASHBOARD HOME SCRIPT v3.1
-   Summary cards + actions required + recent activity.
-   Flip STATE flags to preview. Wire up api.js for Supabase.
+   REKKO — DASHBOARD HOME SCRIPT
+   js/pages/dashboard.js
+   Wired to Supabase. Replaces mock STATE with real queries.
    ============================================================ */
 
-/* ── Design preview state ────────────────────────────────────────
-   Delete this block and replace with real API calls when ready.
-──────────────────────────────────────────────────────────────── */
-const STATE = {
-  isVerified:   false,    // true → offering card unlocked
-  walletCents:  84200,
-  pendingCents: 30000,
-  activeOffers: 2,
-  offOffers:    2,
-  offPending:   3,
-  offPaidout:   105000,
-  initials:     'SJ',
+import { supabase, requireAuth, getUserProfile, fmt } from '../lib/supabase.js'
 
-  actions: [
-    {
-      id:      'action-1',
-      type:    'confirm_conversion',
-      title:   'Priya Sharma — conversion to confirm',
-      meta:    ['Home Loan Pre-Approval', 'via Jack Morrison', 'REF-2024-00846'],
-      link:    'Confirm →',
-      href:    'offering.html?offer=offer-001&lead=l2&action=confirm',
-      dismiss: false,
-    },
-    {
-      id:      'action-2',
-      type:    'window_expiring',
-      title:   'Conversion window expiring soon',
-      meta:    ['Daniel Wu', 'Home Loan Pre-Approval', '7 days remaining'],
-      link:    'Review →',
-      href:    'offering.html?offer=offer-001&lead=l3',
-      dismiss: false,
-    },
-    {
-      id:      'action-3',
-      type:    'verification',
-      title:   'Verification incomplete — step 2 of 3',
-      meta:    ['ABN / licence check required to create offers'],
-      link:    'Complete →',
-      href:    'verification.html',
-      dismiss: false,
-    },
-    {
-      id:          'action-4',
-      type:        'withdrawal',
-      title:       '$842 available to withdraw',
-      meta:        ['Wallet balance ready to transfer to your bank'],
-      link:        'Withdraw →',
-      href:        'referring.html?action=withdraw',
-      dismiss:     true,
-      dismissKey:  'rekko:dismiss_withdraw',
-    },
-    {
-      id:      'action-5',
-      type:    'payment_failed',
-      title:   'Payment charge failed',
-      meta:    ['Payout to Jack Morrison — $250', 'Card declined — update billing'],
-      link:    'Retry →',
-      href:    'settings.html?section=billing',
-      dismiss: false,
-    },
-  ],
-
-  activity: [
-    { type: 'referring', text: 'Michael Torres submitted via your referral',  amount: null,    time: '2 hrs ago' },
-    { type: 'money',     text: 'Conversion confirmed — Priya Sharma',          amount: '+$250', time: '1 day ago' },
-    { type: 'offering',  text: 'Emma Clarke joined your mortgage offer',        amount: null,    time: '2 days ago' },
-    { type: 'money',     text: 'Submission fee received — Daniel Wu',           amount: '+$50',  time: '3 days ago' },
-    { type: 'system',    text: 'Home Loan Pre-Approval offer is now active',    amount: null,    time: '5 days ago' },
-  ],
-}
+let currentUser    = null
+let currentProfile = null
 
 /* ── Init ────────────────────────────────────────────────────── */
 
-function init() {
+async function init() {
+  const user = await requireAuth('login.html')
+  if (!user) return
+  currentUser = user
+
+  currentProfile = await getUserProfile(user.id)
+
   renderAvatar()
   renderWalletChip()
-  renderReferringCard()
-  renderOfferingCard()
-  renderActions()
-  renderActivity()
+
+  await Promise.all([
+    renderReferringCard(),
+    renderOfferingCard(),
+    renderActions(),
+    renderActivity(),
+  ])
+
   bindTabBar()
 }
 
 /* ── Avatar ──────────────────────────────────────────────────── */
 
 function renderAvatar() {
-  setEl('user-avatar', STATE.initials)
+  setEl('user-avatar', initialsOf(currentProfile.full_name))
 }
 
 /* ── Wallet chip ─────────────────────────────────────────────── */
 
 function renderWalletChip() {
-  setEl('wallet-balance', fmt(STATE.walletCents))
+  setEl('wallet-balance', fmt(currentProfile.wallet_balance_cents))
 }
 
 /* ── Referring card ──────────────────────────────────────────── */
 
-function renderReferringCard() {
-  setEl('ref-wallet',  fmt(STATE.walletCents))
-  setEl('ref-pending', fmt(STATE.pendingCents))
-  setEl('ref-offers',  STATE.activeOffers)
+async function renderReferringCard() {
+  setEl('ref-wallet', fmt(currentProfile.wallet_balance_cents))
+
+  // Pending = sum of payouts not yet paid, for leads referred by this user
+  const { data: links } = await supabase
+    .from('referral_links')
+    .select('id, status')
+    .eq('referrer_user_id', currentUser.id)
+
+  const activeOffers = (links ?? []).filter(l => l.status === 'active').length
+  setEl('ref-offers', activeOffers)
+
+  const linkIds = (links ?? []).map(l => l.id)
+  if (linkIds.length === 0) {
+    setEl('ref-pending', fmt(0))
+    return
+  }
+
+  const { data: pendingLeads } = await supabase
+    .from('leads')
+    .select('id')
+    .in('referral_link_id', linkIds)
+    .eq('status', 'pending_conversion')
+
+  // Pending estimate: count pending leads' conversion bonus from their offer
+  let pendingCents = 0
+  if (pendingLeads?.length) {
+    const { data: leadsWithOffers } = await supabase
+      .from('leads')
+      .select('offer_id')
+      .in('id', pendingLeads.map(l => l.id))
+
+    const offerIds = [...new Set((leadsWithOffers ?? []).map(l => l.offer_id))]
+    if (offerIds.length) {
+      const { data: offers } = await supabase
+        .from('offers')
+        .select('id, conversion_fee_cents')
+        .in('id', offerIds)
+
+      const feeMap = Object.fromEntries((offers ?? []).map(o => [o.id, o.conversion_fee_cents]))
+      pendingCents = (leadsWithOffers ?? []).reduce((sum, l) => sum + (feeMap[l.offer_id] ?? 0), 0)
+    }
+  }
+
+  setEl('ref-pending', fmt(pendingCents))
 }
 
 /* ── Offering card ───────────────────────────────────────────── */
 
-function renderOfferingCard() {
-  if (!STATE.isVerified) return
+async function renderOfferingCard() {
+  const isVerified = currentProfile.verification_status !== 'unverified'
+  if (!isVerified) return
 
   document.getElementById('offering-summary-locked').hidden = true
-  document.getElementById('offering-summary-active').hidden = false
+  document.getElementById('offering-stats').hidden = false
+  document.getElementById('offering-cta').hidden = false
 
-  setEl('off-offers',  STATE.offOffers)
-  setEl('off-pending', STATE.offPending)
-  setEl('off-paidout', fmt(STATE.offPaidout))
+  const { data: offers } = await supabase
+    .from('offers')
+    .select('id, status, total_paid_out_cents')
+    .eq('master_user_id', currentUser.id)
+
+  const offerList   = offers ?? []
+  const activeCount = offerList.filter(o => o.status === 'live').length
+  const totalPaid   = offerList.reduce((sum, o) => sum + (o.total_paid_out_cents ?? 0), 0)
+
+  setEl('off-offers', activeCount)
+  setEl('off-paidout', fmt(totalPaid))
+
+  const offerIds = offerList.map(o => o.id)
+  let pendingCount = 0
+  if (offerIds.length) {
+    const { data: pendingLeads } = await supabase
+      .from('leads')
+      .select('id')
+      .in('offer_id', offerIds)
+      .eq('status', 'pending_conversion')
+    pendingCount = pendingLeads?.length ?? 0
+  }
+  setEl('off-pending', pendingCount)
 }
 
 /* ── Actions required ────────────────────────────────────────── */
 
-function renderActions() {
+async function renderActions() {
   const section = document.getElementById('actions-section')
   const list    = document.getElementById('actions-list')
-  const count   = document.getElementById('actions-count')
+  const count    = document.getElementById('actions-count')
+
+  const actions = await buildActions()
 
   // Filter out dismissed actions
-  const visible = STATE.actions.filter(action => {
+  const visible = actions.filter(action => {
     if (!action.dismissKey) return true
     return !localStorage.getItem(action.dismissKey)
   })
@@ -162,7 +171,6 @@ function renderActions() {
     </div>
   `).join('')
 
-  // Bind dismiss buttons
   list.querySelectorAll('.dash-action-card__dismiss').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.dismissKey
@@ -170,7 +178,6 @@ function renderActions() {
       if (key) localStorage.setItem(key, '1')
       const card = document.getElementById(id)
       if (card) card.remove()
-      // Re-check if section should hide
       const remaining = list.querySelectorAll('.dash-action-card').length
       if (!remaining) {
         section.hidden = true
@@ -181,27 +188,128 @@ function renderActions() {
   })
 }
 
+/* ── Build real actions from Supabase state ──────────────────── */
+
+async function buildActions() {
+  const actions = []
+
+  // 1. Pending conversions to confirm (as master)
+  const { data: masterOffers } = await supabase
+    .from('offers')
+    .select('id, title')
+    .eq('master_user_id', currentUser.id)
+
+  const offerMap = Object.fromEntries((masterOffers ?? []).map(o => [o.id, o.title]))
+  const offerIds = masterOffers?.map(o => o.id) ?? []
+
+  if (offerIds.length) {
+    const { data: pendingLeads } = await supabase
+      .from('leads')
+      .select(`
+        id, token, offer_id,
+        referral_links!inner ( referrer_user_id, users:referrer_user_id ( full_name ) )
+      `)
+      .in('offer_id', offerIds)
+      .eq('status', 'pending_conversion')
+
+    for (const lead of pendingLeads ?? []) {
+      actions.push({
+        id:      `action-confirm-${lead.id}`,
+        title:   `Conversion to confirm — ${offerMap[lead.offer_id] ?? 'Offer'}`,
+        meta:    [offerMap[lead.offer_id] ?? '', `via ${lead.referral_links?.users?.full_name ?? 'referrer'}`, lead.token],
+        link:    'Confirm →',
+        href:    `offering.html?offer=${lead.offer_id}&lead=${lead.id}&action=confirm`,
+        dismiss: false,
+      })
+    }
+  }
+
+  // 2. Verification incomplete
+  if (currentProfile.verification_status === 'unverified') {
+    actions.push({
+      id:      'action-verification',
+      title:   'Verification incomplete',
+      meta:    ['Verify your ID to unlock offering and appear higher in searches'],
+      link:    'Complete →',
+      href:    'settings.html?section=verification',
+      dismiss: false,
+    })
+  }
+
+  // 3. Withdrawal available
+  if ((currentProfile.wallet_balance_cents ?? 0) > 0) {
+    actions.push({
+      id:         'action-withdrawal',
+      title:      `${fmt(currentProfile.wallet_balance_cents)} available to withdraw`,
+      meta:       ['Wallet balance ready to transfer to your bank'],
+      link:       'Withdraw →',
+      href:       'referring.html?action=withdraw',
+      dismiss:    true,
+      dismissKey: 'rekko:dismiss_withdraw',
+    })
+  }
+
+  // 4. 2FA required if wallet has balance and not enabled
+  if ((currentProfile.wallet_balance_cents ?? 0) > 0 && !currentProfile.mfa_enabled) {
+    actions.push({
+      id:      'action-mfa',
+      title:   'Two-factor authentication required',
+      meta:    ['Your wallet holds a balance — enable 2FA to keep withdrawing'],
+      link:    'Enable →',
+      href:    'settings.html?section=security',
+      dismiss: false,
+    })
+  }
+
+  return actions
+}
+
 /* ── Recent activity ─────────────────────────────────────────── */
 
-function renderActivity() {
+async function renderActivity() {
   const list  = document.getElementById('activity-list')
   const empty = document.getElementById('activity-empty')
 
-  if (!STATE.activity.length) {
+  const { data: notifications } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false })
+    .limit(10)
+
+  if (!notifications?.length) {
     empty.hidden = false
     return
   }
 
-  list.innerHTML = STATE.activity.map(event => `
+  empty.hidden = true
+
+  list.innerHTML = notifications.map(n => `
     <div class="dash-activity-card">
-      <div class="dash-activity-card__dot dash-activity-card__dot--${event.type}"></div>
-      <div class="dash-activity-card__text">${event.text}</div>
-      ${event.amount
-        ? `<div class="dash-activity-card__amount">${event.amount}</div>`
-        : ''}
-      <div class="dash-activity-card__time">${event.time}</div>
+      <div class="dash-activity-card__dot dash-activity-card__dot--${dotTypeFor(n.type)}"></div>
+      <div class="dash-activity-card__text">${n.title}</div>
+      ${n.metadata?.amount ? `<div class="dash-activity-card__amount">${n.metadata.amount}</div>` : ''}
+      <div class="dash-activity-card__time">${relativeTime(n.created_at)}</div>
     </div>
   `).join('')
+}
+
+function dotTypeFor(notificationType) {
+  const map = {
+    lead_submitted:        'referring',
+    lead_validated:        'referring',
+    lead_duplicate:        'referring',
+    conversion_confirmed:  'money',
+    payout_sent:           'money',
+    withdrawal_completed:  'money',
+    withdrawal_failed:     'system',
+    offer_paused_low_balance: 'offering',
+    dispute_raised:        'system',
+    dispute_resolved:      'system',
+    sub_referrer_joined:   'offering',
+    payment_failed:        'system',
+  }
+  return map[notificationType] ?? 'system'
 }
 
 /* ── Tab bar ─────────────────────────────────────────────────── */
@@ -224,17 +332,24 @@ function bindTabBar() {
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 
-function fmt(cents) {
-  if (cents === 0) return '$0'
-  return '$' + (cents / 100).toLocaleString('en-AU', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  })
+function initialsOf(name) {
+  if (!name) return '—'
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
 }
 
 function setEl(id, value) {
   const el = document.getElementById(id)
   if (el) el.textContent = value
+}
+
+function relativeTime(isoString) {
+  const diffMs = Date.now() - new Date(isoString).getTime()
+  const mins   = Math.floor(diffMs / 60000)
+  if (mins < 60)   return `${mins} min${mins !== 1 ? 's' : ''} ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24)  return `${hours} hr${hours !== 1 ? 's' : ''} ago`
+  const days = Math.floor(hours / 24)
+  return `${days} day${days !== 1 ? 's' : ''} ago`
 }
 
 /* ── Run ─────────────────────────────────────────────────────── */

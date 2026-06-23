@@ -65,46 +65,42 @@
 
         <!-- I'M OFFERING -->
         <div class="dash-summary-card dash-summary-card--offering"
-             onclick="window.location.href='offering.html'"
-             role="button" tabindex="0">
+            onclick="window.location.href='offering.html'"
+            role="button" tabindex="0">
+
+          <div class="dash-summary-card__eyebrow">I'm offering</div>
 
           <!-- locked -->
-          <div id="offering-summary-locked">
-            <div class="dash-summary-card__eyebrow">I'm offering</div>
-            <div class="dash-summary-card__lock">
-              <div class="dash-summary-card__lock-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </div>
-              <div class="dash-summary-card__lock-text">Verify to unlock</div>
-              <a href="verification.html" class="btn btn-primary btn-sm"
-                 onclick="event.stopPropagation()">Get verified →</a>
+          <div class="dash-summary-card__lock" id="offering-summary-locked">
+            <div class="dash-summary-card__lock-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
             </div>
+            <div class="dash-summary-card__lock-text">Verify to unlock</div>
+            <a href="settings.html?section=verification" class="btn btn-primary btn-sm"
+              onclick="event.stopPropagation()">Get verified →</a>
           </div>
 
           <!-- unlocked -->
-          <div id="offering-summary-active" hidden>
-            <div class="dash-summary-card__eyebrow">I'm offering</div>
-            <div class="dash-summary-card__stats">
-              <div class="dash-summary-stat">
-                <div class="dash-summary-stat__value" id="off-offers">—</div>
-                <div class="dash-summary-stat__label">Active offers</div>
-              </div>
-              <div class="dash-summary-stat__divider"></div>
-              <div class="dash-summary-stat">
-                <div class="dash-summary-stat__value" id="off-pending">—</div>
-                <div class="dash-summary-stat__label">To action</div>
-              </div>
-              <div class="dash-summary-stat__divider"></div>
-              <div class="dash-summary-stat">
-                <div class="dash-summary-stat__value text-money" id="off-paidout">—</div>
-                <div class="dash-summary-stat__label">Paid out</div>
-              </div>
+          <div class="dash-summary-card__stats" id="offering-stats" hidden>
+            <div class="dash-summary-stat">
+              <div class="dash-summary-stat__value" id="off-offers">—</div>
+              <div class="dash-summary-stat__label">Active offers</div>
             </div>
-            <div class="dash-summary-card__cta">Go to I'm offering →</div>
+            <div class="dash-summary-stat__divider"></div>
+            <div class="dash-summary-stat">
+              <div class="dash-summary-stat__value" id="off-pending">—</div>
+              <div class="dash-summary-stat__label">To action</div>
+            </div>
+            <div class="dash-summary-stat__divider"></div>
+            <div class="dash-summary-stat">
+              <div class="dash-summary-stat__value text-money" id="off-paidout">—</div>
+              <div class="dash-summary-stat__label">Paid out</div>
+            </div>
           </div>
+          <div class="dash-summary-card__cta" id="offering-cta" hidden>Go to I'm offering →</div>
 
         </div>
 
