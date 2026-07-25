@@ -4,10 +4,13 @@
    ============================================================ */
 
 import { supabase, getUser } from '../lib/supabase.js'
+import { fetchLookupData as fetchLookupDataFromLib, populateIndustrySelect, populateStateSelect } from '../lib/data.js'
 
 /* ── State ───────────────────────────────────────────────────── */
 
 let currentStep = 1
+let industries = []
+let states = []
 
 const formData = {
   full_name: '',
@@ -28,9 +31,39 @@ async function init() {
     return
   }
 
+  // Fetch lookup data first
+  await fetchLookupData()
+
   checkInvite()
   bindStep1()
   bindStep2()
+  populateDropdowns()
+}
+
+/* ── Fetch lookup data ───────────────────────────────────────── */
+
+async function fetchLookupData() {
+  try {
+    const { industries: indData, states: stData } = await fetchLookupDataFromLib()
+    industries = indData
+    states = stData
+  } catch (_) {
+    // Silent fail - cache or empty will handle it
+  }
+}
+
+/* ── Populate dropdowns ──────────────────────────────────────── */
+
+function populateDropdowns() {
+  const industrySelect = document.getElementById('field-industry')
+  const stateSelect = document.getElementById('field-state')
+  
+  if (industrySelect) {
+    populateIndustrySelect(industrySelect)
+  }
+  if (stateSelect) {
+    populateStateSelect(stateSelect)
+  }
 }
 
 /* ── Invite banner ───────────────────────────────────────────── */
@@ -79,6 +112,23 @@ function bindStep1() {
   const form = document.getElementById('step-1-form')
   if (form) form.addEventListener('submit', e => e.preventDefault())
 
+  // ── Password visibility toggle ──
+  const toggleBtn  = document.getElementById('password-toggle-btn')
+  const toggleIcon = document.getElementById('password-toggle-icon')
+  const passwordInput = document.getElementById('field-password')
+
+  if (toggleBtn && passwordInput) {
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password'
+      passwordInput.type = isHidden ? 'text' : 'password'
+      toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password')
+
+      toggleIcon.innerHTML = isHidden
+        ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
+        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`
+    })
+  }
+
   const btn = document.getElementById('step1-next')
   btn.addEventListener('click', () => {
     if (!validateStep1()) return
@@ -105,14 +155,15 @@ function validateStep1() {
   setFieldError('error-email', !emailValid)
   if (!emailValid) valid = false
 
-  setFieldError('error-password', password.length < 8)
-  if (password.length < 8) valid = false
+  // Min 8 chars, 1 uppercase, 1 number, 1 special character — e.g. Password123*
+  const passwordValid = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(password)
+  setFieldError('error-password', !passwordValid)
+  if (!passwordValid) valid = false
 
   return valid
 }
 
 /* ── Step 2 ──────────────────────────────────────────────────── */
-
 function bindStep2() {
   document.getElementById('step2-back').addEventListener('click', () => goToStep(1))
 
@@ -138,8 +189,8 @@ function bindStep2() {
 
       const userId = authData.user.id
 
-      // 2. Insert into public.users
-      const { error: profileError } = await supabase
+      // 2. Insert into public.users (all user data in one table)
+      const { error: userError } = await supabase
         .from('users')
         .insert({
           id:                  userId,
@@ -147,18 +198,35 @@ function bindStep2() {
           email:               formData.email,
           mobile:              formData.mobile,
           industry:            formData.industry,
-          role_type:           'sole_trader',
-          primary_state:       formData.state,
+          state:               formData.state,
+          role_type:           'both',
           verification_status: 'unverified',
-          wallet_balance_cents: 0,
-          rating_count:        0,
-          subscription_tier:   'free',
           is_active:           true,
         })
-      if (profileError) throw profileError
+      if (userError) throw userError
 
-      // 3. Create free subscription record
+      // 3. Insert into user_financials
+      const { error: financialError } = await supabase
+        .from('user_financials')
+        .insert({
+          user_id:            userId,
+          wallet_balance_cents: 0,
+        })
+      if (financialError) throw financialError
+
+      // 4. Insert into user_subscriptions
       const { error: subError } = await supabase
+        .from('user_subscriptions')
+        .insert({
+          user_id:          userId,
+          subscription_tier: 'free',
+          rating_count:     0,
+          rating_score:     0,
+        })
+      if (subError) throw subError
+
+      // 5. Create free subscription record
+      const { error: subscriptionError } = await supabase
         .from('subscriptions')
         .insert({
           user_id:          userId,
@@ -166,7 +234,7 @@ function bindStep2() {
           monthly_fee_cents: 0,
           status:           'active',
         })
-      if (subError) throw subError
+      if (subscriptionError) throw subscriptionError
 
       await handlePostSignup(userId)
 
@@ -230,6 +298,13 @@ async function handlePostSignup(userId) {
 
   sessionStorage.removeItem('rekko:invite_code')
   sessionStorage.removeItem('rekko:invite_title')
+
+  await supabase.from('notifications').insert({
+    user_id: userId,
+    type: 'account_created',
+    title: 'Welcome to Rekko — account created',
+    category: 'account',
+  })
 
   goToStep(3)
   setLoading(false)

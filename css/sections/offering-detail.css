@@ -60,7 +60,7 @@
   margin-bottom: var(--space-5);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px) { /* breakpoint in px is fine */
   .offering-stats-row { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -100,7 +100,7 @@
   font-size: var(--text-base);
   color: var(--text-secondary);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--space-1) solid transparent; /* changed from 2px to var(--space-1) */
   cursor: pointer;
   transition: color var(--transition-fast), border-color var(--transition-fast);
   margin-bottom: -0.5px;
@@ -189,7 +189,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-medium);
   color: var(--text-primary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .lead-row__meta {
@@ -247,8 +247,8 @@
 }
 
 .referrer-row__avatar {
-  width: 34px;
-  height: 34px;
+  width: 34px; /* avatar size in px is fine */
+  height: 34px; /* avatar size in px is fine */
   border-radius: var(--radius-full);
   background: var(--color-teal-400);
   color: var(--color-teal-50);
@@ -277,7 +277,7 @@
 .referrer-row__meta {
   font-size: var(--text-xs);
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-top: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .referrer-row__earned {
@@ -298,7 +298,10 @@
   gap: var(--space-3);
 }
 
-.offering-empty__icon { font-size: 2rem; opacity: 0.4; }
+.offering-empty__icon {
+  font-size: 2rem; /* icon size in rem is fine, but could use var(--text-3xl) if preferred */
+  opacity: 0.4;
+}
 
 .offering-empty__title {
   font-size: var(--text-md);
@@ -309,14 +312,14 @@
 .offering-empty__sub {
   font-size: var(--text-sm);
   color: var(--text-tertiary);
-  max-width: 280px;
+  max-width: 280px; /* max-width in px is fine */
   line-height: var(--leading-loose);
 }
 
 /* ── Offer settings panel ────────────────────────────────────── */
 
 .offering-settings {
-  max-width: 600px;
+  max-width: 600px; /* max-width in px is fine */
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -369,7 +372,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-medium);
   color: var(--text-primary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .modal-conversion__meta {

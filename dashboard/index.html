@@ -118,6 +118,7 @@
       <!-- RECENT ACTIVITY -->
       <div class="dash-section-header" style="margin-top: var(--space-5);">
         <div class="dash-section-header__title">Recent activity</div>
+        <a href="#" id="view-full-activity-link" class="dash-section-header__link">View full activity →</a>
       </div>
       <div id="activity-list" class="dash-card-list"></div>
       <div id="activity-empty" class="dash-empty" hidden>
@@ -126,6 +127,20 @@
 
     </div>
   </main>
+
+  <!-- FULL ACTIVITY MODAL -->
+  <div class="modal-backdrop" id="modal-full-activity">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal__header">
+        <div class="modal__title">Full activity</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <div id="full-activity-list" class="dash-card-list" style="max-height:60vh;overflow-y:auto;"></div>
+      <div style="text-align:center;margin-top:var(--space-4);">
+        <button class="btn btn-ghost btn-sm" id="load-more-activity-btn">Load more</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="../js/pages/dashboard.js"></script>
 

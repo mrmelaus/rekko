@@ -67,13 +67,21 @@
             </div>
 
             <div class="field">
-            <label class="label" for="field-password">Password</label>
-            <input class="input" type="password" id="field-password" name="password"
-                placeholder="Min. 8 characters"
-                autocomplete="new-password"
-                required />
-            <div class="field__hint">At least 8 characters</div>
-            <div class="field__error" id="error-password" hidden>Password must be at least 8 characters</div>
+              <label class="label" for="field-password">Password</label>
+              <div class="password-field-wrap">
+                <input class="input" type="password" id="field-password" name="password"
+                    placeholder="Min. 8 characters"
+                    autocomplete="new-password"
+                    required />
+                <button type="button" class="password-toggle-btn" id="password-toggle-btn" aria-label="Show password">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="password-toggle-icon">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="field__hint">Min. 8 characters, with at least one uppercase letter, one number, and one special character</div>
+              <div class="field__error" id="error-password" hidden>Password must be 8+ characters with an uppercase letter, a number, and a special character</div>
             </div>
 
             <div class="auth-nav auth-nav--end">

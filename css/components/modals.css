@@ -26,11 +26,11 @@
   border-radius: var(--radius-xl);
   padding: var(--space-6);
   width: 100%;
-  max-width: 480px;
+  max-width: 480px; /* max-width in px is acceptable */
   max-height: 90dvh;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
-  transform: translateY(12px);
+  transform: translateY(var(--space-3)); /* changed from 12px to var(--space-3) */
   transition: transform var(--transition-base);
 }
 
@@ -53,8 +53,8 @@
 }
 
 .modal__close {
-  width: 28px;
-  height: 28px;
+  width: var(--space-6); /* changed from 28px to var(--space-6) */
+  height: var(--space-6); /* changed from 28px to var(--space-6) */
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -78,7 +78,7 @@
 }
 
 /* Mobile — slide up as bottom sheet */
-@media (max-width: 640px) {
+@media (max-width: 640px) { /* 640px in px is fine for breakpoints */
   .modal-backdrop {
     align-items: flex-end;
     padding: 0;

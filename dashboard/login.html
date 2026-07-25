@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Log in · Rekko</title>
   <link rel="stylesheet" href="../css/main.css" />
-  
 </head>
 <body class="auth-page">
 
@@ -32,51 +31,103 @@
     <!-- LOGIN CARD -->
     <div class="auth-card">
 
-      <div class="auth-card__header">
-        <h1 class="auth-card__title">Welcome back</h1>
-        <p class="auth-card__sub">Log in to your Rekko account</p>
+      <!-- ── STEP 1 — credentials ── -->
+      <div id="login-step-credentials">
+
+        <div class="auth-card__header">
+          <h1 class="auth-card__title">Welcome back</h1>
+          <p class="auth-card__sub">Log in to your Rekko account</p>
+        </div>
+
+        <form id="login-form" novalidate>
+
+          <div class="field">
+            <label class="label" for="field-email">Email address</label>
+            <input class="input" type="email" id="field-email" name="email"
+              placeholder="you@email.com"
+              autocomplete="email"
+              required />
+            <div class="field__error" id="error-email" hidden>Please enter a valid email address</div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="field-password">
+              Password
+              <a href="forgot-password.html" class="auth-forgot">Forgot password?</a>
+            </label>
+            <div class="password-field-wrap">
+              <input class="input" type="password" id="field-password" name="password"
+                placeholder="Your password"
+                autocomplete="current-password"
+                required />
+              <button type="button" class="password-toggle-btn" id="password-toggle-btn" aria-label="Show password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="password-toggle-icon">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <div class="field__error" id="error-password" hidden>Please enter your password</div>
+          </div>
+
+          <!-- General error — wrong credentials etc -->
+          <div class="auth-error" id="auth-error" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="auth-error-message">Incorrect email or password</span>
+          </div>
+
+          <button class="btn btn-primary btn-full btn-lg" type="submit" id="submit-btn">
+            Log in
+          </button>
+
+        </form>
+
+        <div class="auth-card__footer">
+          Don't have an account?
+          <a href="signup.html" class="auth-card__footer-link" id="signup-link">Sign up free →</a>
+        </div>
+
       </div>
 
-      <form id="login-form" novalidate>
+      <!-- ── STEP 2 — 2FA step-up — shown only if enrolled and device isn't trusted ── -->
+      <div id="login-step-mfa" hidden>
 
-        <div class="field">
-          <label class="label" for="field-email">Email address</label>
-          <input class="input" type="email" id="field-email" name="email"
-            placeholder="you@email.com"
-            autocomplete="email"
-            required />
-          <div class="field__error" id="error-email" hidden>Please enter a valid email address</div>
+        <div class="auth-card__header">
+          <h1 class="auth-card__title">Two-factor authentication</h1>
+          <p class="auth-card__sub">Enter the 6-digit code from your authenticator app</p>
         </div>
 
-        <div class="field">
-          <label class="label" for="field-password">
-            Password
-            <a href="forgot-password.html" class="auth-forgot">Forgot password?</a>
-          </label>
-          <input class="input" type="password" id="field-password" name="password"
-            placeholder="Your password"
-            autocomplete="current-password"
-            required />
-          <div class="field__error" id="error-password" hidden>Please enter your password</div>
+        <div class="mfa-code-group" id="login-mfa-code-group">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
         </div>
 
-        <!-- General error — wrong credentials etc -->
-        <div class="auth-error" id="auth-error" hidden>
+        <div class="mfa-error-banner" id="login-mfa-error" hidden>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
-          <span id="auth-error-message">Incorrect email or password</span>
+          <span id="login-mfa-error-text">Incorrect code. Please try again.</span>
         </div>
 
-        <button class="btn btn-primary btn-full btn-lg" type="submit" id="submit-btn">
-          Log in
+        <label class="login-trust-device">
+          <input type="checkbox" id="login-trust-device-checkbox" checked />
+          <span>Trust this device for 30 days</span>
+        </label>
+
+        <button class="btn btn-primary btn-full btn-lg" id="login-mfa-verify-btn" disabled style="margin-top:var(--space-2);">
+          Verify &amp; continue
         </button>
 
-      </form>
+        <div style="text-align:center;margin-top:var(--space-4);">
+          <a href="#" id="login-mfa-cancel" style="font-size:var(--text-sm);color:var(--text-secondary);">← Use a different account</a>
+        </div>
 
-      <div class="auth-card__footer">
-        Don't have an account?
-        <a href="signup.html" class="auth-card__footer-link" id="signup-link">Sign up free →</a>
       </div>
 
     </div>

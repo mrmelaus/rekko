@@ -4,8 +4,10 @@
    Single scrolling page, no sub-navigation.
    Requires migration: users.id_document_url, users.id_verified_at
    ============================================================ */
+   
 
-import { supabase, requireAuth, getUserProfile, fmt } from '../lib/supabase.js'
+import { supabase, requireAuth, getUserProfile, fmt, isDeviceTrusted } from '../lib/supabase.js'
+
 import QRCode from 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/+esm'
 
 let currentUser    = null
@@ -52,10 +54,10 @@ async function init() {
   bindDisableMfaModal()
 
   await checkMFAStatus()
-  await setupMFAButton()
+  await setupMFAButton()  // This should be called AFTER renderMfaStatus
 
-  // Deep-link support — settings.html?section=billing
-  const params  = new URLSearchParams(window.location.search)
+  // Deep-link support
+  const params = new URLSearchParams(window.location.search)
   const section = params.get('section')
   if (section) {
     const target = document.getElementById(`section-${section}`)
@@ -239,6 +241,14 @@ async function submitIdVerification(legalName, file) {
     currentProfile.verification_status  = 'credential_verified'
     currentProfile.id_verified_at       = new Date().toISOString()
     renderVerification()
+
+    await supabase.from('notifications').insert({
+      user_id: currentUser.id,
+      type: 'verification_submitted',
+      title: 'ID submitted for verification',
+      category: 'account',
+    })
+
     renderBank() // legal name now available for bank name-matching
     showToast('Submitted for manual review')
 
@@ -408,6 +418,14 @@ async function saveBankAccount() {
     currentProfile.bank_account_number_last4 = account.slice(-4)
 
     renderBank()
+
+    await supabase.from('notifications').insert({
+      user_id: currentUser.id,
+      type: 'bank_added',
+      title: 'Bank account added',
+      category: 'account',
+    })
+
     closeAllModals()
     showToast('Bank account saved')
 
@@ -440,8 +458,35 @@ async function bindSecurity() {
     }
   })
 
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    try {
+      await supabase.from('notifications').insert({
+        user_id: currentUser.id,
+        type: 'logout',
+        title: 'Logged out',
+        category: 'security',
+      })
+
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      window.location.href = 'login.html'
+    } catch (err) {
+      showToast(err.message ?? 'Something went wrong')
+    }
+  })
+
   document.getElementById('logout-everywhere-btn').addEventListener('click', async () => {
     try {
+      await supabase.from('notifications').insert({
+        user_id: currentUser.id,
+        type: 'logout_everywhere',
+        title: 'Logged out of all devices',
+        category: 'security',
+      })
+
+      await supabase.from('trusted_devices').delete().eq('user_id', currentUser.id)
+      localStorage.removeItem(`rekko:trusted_device:${currentUser.id}`)
+
       const { error } = await supabase.auth.signOut({ scope: 'global' })
       if (error) throw error
       window.location.href = 'login.html'
@@ -476,178 +521,197 @@ async function renderMfaStatus() {
 }
 
 
+/**
+ * Starts the MFA enrollment process
+ * 1. Cleans up any existing factors
+ * 2. Creates a new TOTP factor
+ * 3. Generates QR code and displays secret
+ * 4. Sets up verification UI with code input
+ */
 async function startMFAEnrollment() {
   try {
-    // Show loading state
-    const loading = document.getElementById('mfa-loading')
-    if (loading) loading.hidden = false
-    
-    // Clean up existing factors first
-    const { data: factors } = await supabase.auth.mfa.listFactors()
-    const totpFactors = factors?.totp || []
-    const allTotpFactors = factors?.all?.filter(f => f.factor_type === 'totp' || f.type === 'totp') || []
-    const allFactors = [...totpFactors, ...allTotpFactors]
-    
+    const loading = document.getElementById('mfa-loading');
+    if (loading) loading.hidden = false;
+
+    // --- Clean up existing factors ---
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const allFactors = [
+      ...(factors?.totp || []),
+      ...(factors?.all?.filter(f => f.factor_type === 'totp' || f.type === 'totp') || [])
+    ];
+
     if (allFactors.length > 0) {
-      
       for (const factor of allFactors) {
-        await supabase.auth.mfa.unenroll({ factorId: factor.id })
-        
+        await supabase.auth.mfa.unenroll({ factorId: factor.id });
       }
-      await new Promise(resolve => setTimeout(resolve, 500))
+      // Small delay to ensure cleanup is complete
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
-    
-    // Enroll with unique name
+
+    // --- Enroll new factor ---
     const { data, error } = await supabase.auth.mfa.enroll({
       factorType: 'totp',
       friendlyName: `Rekko_${Date.now()}`
-    })
-    
-    if (error) {
-      console.error('Enrollment error:', error)
-      throw error
-    }
-    
-    if (!data || !data.id) {
-      throw new Error('Enrollment failed - no data returned')
-    }
-       
-    mfaFactorId = data.id
-    mfaSecret = data.totp.secret
-    
-    // Display QR code
-    await generateQRCode(data.totp.secret, currentProfile.email)
-    
-    // Display secret backup
-    document.getElementById('mfa-secret-code').textContent = mfaSecret
-    
-    // Setup verification UI
-    const codeInput = document.getElementById('mfa-verify-code')   // hidden, holds combined value
-    const verifyBtn = document.getElementById('mfa-verify-btn')
-    const errorEl   = document.getElementById('mfa-error')
-    const boxes     = Array.from(document.querySelectorAll('.mfa-code-box'))
+    });
 
-    boxes.forEach(b => b.value = '')
-    if (codeInput) codeInput.value = ''
-    if (verifyBtn) verifyBtn.disabled = true
+    if (error) throw error;
+    if (!data || !data.id) throw new Error('Enrollment failed - no data returned');
 
+    // Store factor details
+    mfaFactorId = data.id;
+    mfaSecret = data.totp.secret;
+
+    // --- Display QR code and secret ---
+    await generateQRCode(data.totp.secret, currentProfile.email);
+    document.getElementById('mfa-secret-code').textContent = mfaSecret;
+
+    // --- Setup verification UI ---
+    const codeInput = document.getElementById('mfa-verify-code');
+    const verifyBtn = document.getElementById('mfa-verify-btn');
+    const errorEl = document.getElementById('mfa-error');
+    const boxes = Array.from(document.querySelectorAll('.mfa-code-box'));
+
+    // Reset inputs
+    boxes.forEach(b => b.value = '');
+    if (codeInput) codeInput.value = '';
+    if (verifyBtn) verifyBtn.disabled = true;
+
+    // --- Code box event handlers ---
     boxes.forEach((box, i) => {
+      // Input: auto-advance and validate
       box.addEventListener('input', () => {
-        box.value = box.value.replace(/\D/g, '').slice(0, 1)
-        if (errorEl) errorEl.hidden = true
-        if (box.value && i < boxes.length - 1) boxes[i + 1].focus()
+        box.value = box.value.replace(/\D/g, '').slice(0, 1);
+        if (errorEl) errorEl.hidden = true;
 
-        const combined = boxes.map(b => b.value).join('')
-        if (codeInput) codeInput.value = combined
-        if (verifyBtn) verifyBtn.disabled = combined.length !== 6
-        if (combined.length === 6) setTimeout(() => verifyMFA(), 300)   // ← your auto-verify, unchanged
-      })
+        if (box.value && i < boxes.length - 1) {
+          boxes[i + 1].focus();
+        }
 
+        const combined = boxes.map(b => b.value).join('');
+        if (codeInput) codeInput.value = combined;
+        if (verifyBtn) verifyBtn.disabled = combined.length !== 6;
+
+        // Auto-verify when 6 digits are entered
+        if (combined.length === 6) {
+          setTimeout(() => verifyMFA(), 300);
+        }
+      });
+
+      // Backspace: go to previous box
       box.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus()
-      })
+        if (e.key === 'Backspace' && !box.value && i > 0) {
+          boxes[i - 1].focus();
+        }
+      });
 
+      // Paste: handle 6-digit codes
       box.addEventListener('paste', (e) => {
-        e.preventDefault()
-        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6)
-        digits.split('').forEach((d, idx) => { if (boxes[idx]) boxes[idx].value = d })
-        boxes[Math.min(digits.length, boxes.length) - 1]?.focus()
-        boxes[0].dispatchEvent(new Event('input'))
-      })
-    })
+        e.preventDefault();
+        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        digits.split('').forEach((d, idx) => {
+          if (boxes[idx]) boxes[idx].value = d;
+        });
+        const nextFocus = Math.min(digits.length, boxes.length - 1);
+        boxes[nextFocus]?.focus();
+        boxes[0].dispatchEvent(new Event('input'));
+      });
+    });
 
-    setTimeout(() => boxes[0]?.focus(), 200)
+    // Focus first box after setup
+    setTimeout(() => boxes[0]?.focus(), 200);
 
+    // --- Replace verify button to remove old listeners ---
     if (verifyBtn) {
-      const newVerifyBtn = verifyBtn.cloneNode(true)
-      verifyBtn.parentNode.replaceChild(newVerifyBtn, verifyBtn)
-      newVerifyBtn.addEventListener('click', verifyMFA)
-      newVerifyBtn.disabled = true
+      const newVerifyBtn = verifyBtn.cloneNode(true);
+      verifyBtn.parentNode.replaceChild(newVerifyBtn, verifyBtn);
+      newVerifyBtn.addEventListener('click', verifyMFA);
+      newVerifyBtn.disabled = true;
     }
-    
-    // Copy secret button
-    const copyBtn = document.getElementById('mfa-copy-secret')
+
+    // --- Copy secret button ---
+    const copyBtn = document.getElementById('mfa-copy-secret');
     if (copyBtn) {
-      const newCopyBtn = copyBtn.cloneNode(true)
-      copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn)
+      const newCopyBtn = copyBtn.cloneNode(true);
+      copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn);
       newCopyBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(mfaSecret)
-        showToast('Secret copied to clipboard')
-      })
+        navigator.clipboard.writeText(mfaSecret);
+        showToast('Secret copied to clipboard');
+      });
     }
-    
-    // Cancel button
-    const cancelBtn = document.getElementById('mfa-cancel-btn')
+
+    // --- Cancel button ---
+    const cancelBtn = document.getElementById('mfa-cancel-btn');
     if (cancelBtn) {
-      const newCancelBtn = cancelBtn.cloneNode(true)
-      cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn)
-      newCancelBtn.addEventListener('click', close2FAModal)
+      const newCancelBtn = cancelBtn.cloneNode(true);
+      cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+      newCancelBtn.addEventListener('click', close2FAModal);
     }
-    
-    if (loading) loading.hidden = true
-    
-  } catch (err) {
-    console.error('Enrollment error:', err)
-    const loading = document.getElementById('mfa-loading')
-    if (loading) loading.hidden = true
-    showToast('Failed to start 2FA setup: ' + err.message)
-    close2FAModal()
+
+    // Hide loading state
+    if (loading) loading.hidden = true;
+
+  } catch (_) {
+    const loading = document.getElementById('mfa-loading');
+    if (loading) loading.hidden = true;
+    showToast('Failed to start 2FA setup. Please try again.');
+    close2FAModal();
   }
 }
 
+/**
+ * Generates a QR code for TOTP setup
+ * Falls back to manual secret entry if generation fails
+ */
 async function generateQRCode(secret, email) {
-  const container = document.getElementById('mfa-qr-code')
-  if (!container) return
+  const container = document.getElementById('mfa-qr-code');
+  if (!container) return;
 
-  const otpUri = `otpauth://totp/Rekko:${encodeURIComponent(email)}?secret=${secret}&issuer=Rekko`
+  const otpUri = `otpauth://totp/Rekko:${encodeURIComponent(email)}?secret=${secret}&issuer=Rekko`;
 
   try {
     const svgString = await QRCode.toString(otpUri, {
       type: 'svg',
-      margin: 4,              // quiet zone, in modules — the part that was likely too thin
+      margin: 4,
       errorCorrectionLevel: 'M',
-    })
-    container.innerHTML = svgString
-    const svg = container.querySelector('svg')
+    });
+    
+    container.innerHTML = svgString;
+    const svg = container.querySelector('svg');
     if (svg) {
-      svg.style.width = '100%'
-      svg.style.height = '100%'
+      svg.style.width = '100%';
+      svg.style.height = '100%';
     }
-  } catch (err) {
-    console.error('QR generation failed:', err)
-    showFallbackQR(container)
+  } catch (_) {
+    showFallbackQR(container);
   }
 }
-// Clean up existing MFA factors
+
+/**
+ * Cleans up existing MFA factors
+ * Unenrolls all TOTP factors and refreshes the MFA status
+ */
 async function cleanupExistingFactors() {
   try {
-    const { data: factors } = await supabase.auth.mfa.listFactors()
-    const totpFactors = factors?.totp || []
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const totpFactors = factors?.totp || [];
     
+    // No factors to clean up
     if (totpFactors.length === 0) {
-      console.log('No existing factors found')
-      return
+      return;
     }
     
-    console.log(`Found ${totpFactors.length} existing factors, removing...`)
-    
+    // Unenroll each factor
     for (const factor of totpFactors) {
-      const { error } = await supabase.auth.mfa.unenroll({
+      await supabase.auth.mfa.unenroll({
         factorId: factor.id
-      })
-      if (error) {
-        console.error(`Failed to unenroll ${factor.id}:`, error)
-      } else {
-        console.log(`✅ Unenrolled factor ${factor.id}`)
-      }
+      });
     }
     
-    // Refresh MFA status
-    await checkMFAStatus()
+    // Refresh MFA status after cleanup
+    await checkMFAStatus();
     
-  } catch (err) {
-    console.error('Cleanup failed:', err)
-    throw err
+  } catch (_) {
+    throw new Error('Failed to clean up MFA factors');
   }
 }
 
@@ -688,31 +752,6 @@ async function confirmMfaEnrollment(factorId, code) {
   }
 }
 
-async function disableMfa() {
-  try {
-    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
-    if (listError) throw listError
-
-    const totpFactor = factors?.totp?.[0]
-    if (totpFactor) {
-      const { error: unenrollError } = await supabase.auth.mfa.unenroll({ factorId: totpFactor.id })
-      if (unenrollError) throw unenrollError
-    }
-
-    const { error: updateError } = await supabase
-      .from('users')
-      .update({ mfa_enabled: false })
-      .eq('id', currentUser.id)
-    if (updateError) throw updateError
-
-    currentProfile.mfa_enabled = false
-    await renderMfaStatus()
-    showToast('2FA disabled')
-
-  } catch (err) {
-    showToast(err.message ?? 'Could not disable 2FA')
-  }
-}
 
 /* ── Danger zone ─────────────────────────────────────────────── */
 
@@ -827,73 +866,124 @@ function bindModals() {
   document.querySelectorAll('.modal-backdrop').forEach(b => {
     b.addEventListener('click', e => { 
       if (e.target === b) {
-        // If it's the 2FA modal, use close2FAModal
-        if (b.id === 'modal-2fa') {
-          close2FAModal()
-        } else {
-          closeAllModals()
-        }
+        // Close all modals
+        closeAllModals();
       }
-    })
-  })
+    });
+  });
   
   document.querySelectorAll('[data-modal-close]').forEach(b => {
     b.addEventListener('click', (e) => {
-      // Check if this is the 2FA modal close button
-      const modal = e.target.closest('.modal-backdrop')
-      if (modal && modal.id === 'modal-2fa') {
-        close2FAModal()
-      } else {
-        closeAllModals()
-      }
-    })
-  })
+      closeAllModals();
+    });
+  });
   
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      // Check if 2FA modal is open
-      const mfaModal = document.getElementById('modal-2fa')
-      if (mfaModal && mfaModal.classList.contains('is-open')) {
-        close2FAModal()
-      } else {
-        closeAllModals()
-      }
+      closeAllModals();
     }
-  })
+  });
 }
 
+/**
+ * Opens a modal by ID
+ * - Closes any other open modals
+ * - Resets 2FA modal to QR step if applicable
+ * - Forces visibility with full viewport positioning
+ * - Prevents body scroll
+ */
 function openModal(id) {
-  // If opening 2FA modal, make sure it's properly initialized
+  // Close any other open modals first
+  document.querySelectorAll('.modal-backdrop.is-open').forEach(m => {
+    if (m.id !== id) {
+      m.classList.remove('is-open');
+      m.style.display = 'none';
+      m.style.visibility = 'hidden';
+      m.style.opacity = '0';
+    }
+  });
+  
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  
+  // If opening 2FA modal, reset to QR step
   if (id === 'modal-2fa') {
-    // Reset to QR step
-    const qrStep = document.getElementById('mfa-step-qr')
-    const successStep = document.getElementById('mfa-step-success')
-    const footer = document.getElementById('modal-2fa-footer')
-    if (qrStep) qrStep.hidden = false
-    if (successStep) successStep.hidden = true
-    if (footer) footer.hidden = false
+    const qrStep = document.getElementById('mfa-step-qr');
+    const successStep = document.getElementById('mfa-step-success');
+    const footer = document.getElementById('modal-2fa-footer');
+    
+    if (qrStep) qrStep.hidden = false;
+    if (successStep) successStep.hidden = true;
+    if (footer) footer.hidden = false;
   }
   
-  document.getElementById(id)?.classList.add('is-open')
-  document.body.style.overflow = 'hidden'
+  // Force modal to be visible with full viewport positioning
+  Object.assign(modal.style, {
+    display: 'flex',
+    visibility: 'visible',
+    opacity: '1',
+    position: 'fixed',
+    top: '0',
+    left: '0',
+    right: '0',
+    bottom: '0',
+    width: '100vw',
+    height: '100vh',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: '9999',
+    padding: '20px',
+    boxSizing: 'border-box',
+    overflow: 'auto'
+  });
+  
+  // Ensure inner modal content is visible
+  const content = modal.querySelector('.modal');
+  if (content) {
+    Object.assign(content.style, {
+      display: 'block',
+      visibility: 'visible',
+      opacity: '1',
+      backgroundColor: 'white',
+      borderRadius: '12px',
+      maxWidth: '480px',
+      width: '100%',
+      padding: '24px',
+      margin: 'auto',
+      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+      position: 'relative'
+    });
+  }
+  
+  modal.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
 }
 
+/**
+ * Closes all open modals
+ * - Removes is-open class from all modals
+ * - Hides them with display:none
+ * - Restores body scroll
+ * - Resets delete confirmation input
+ */
 function closeAllModals() {
-  // Close all modals except 2FA (handled separately)
   document.querySelectorAll('.modal-backdrop.is-open').forEach(m => {
-    if (m.id !== 'modal-2fa') {
-      m.classList.remove('is-open')
-    }
-  })
-  document.body.style.overflow = ''
+    m.classList.remove('is-open');
+    m.style.display = 'none';
+    m.style.visibility = 'hidden';
+    m.style.opacity = '0';
+  });
+  
+  document.body.style.overflow = '';
 
-  // Reset delete confirm input on close
-  const input = document.getElementById('delete-confirm-input')
-  if (input) input.value = ''
-  const confirmBtn = document.getElementById('confirm-delete-btn')
-  if (confirmBtn) confirmBtn.disabled = true
+  // Reset delete confirm input
+  const input = document.getElementById('delete-confirm-input');
+  if (input) input.value = '';
+  
+  const confirmBtn = document.getElementById('confirm-delete-btn');
+  if (confirmBtn) confirmBtn.disabled = true;
 }
-
 /* ── Helpers ─────────────────────────────────────────────────── */
 
 function initialsOf(name) {
@@ -916,29 +1006,34 @@ function showToast(msg) {
 /* ── 2FA / MFA ────────────────────────────────────────────────── */
 
 let mfaFactorId = null
+let deviceTrustedForDisable = false
 let mfaChallengeId = null
 let mfaSecret = null
 
-// Initialize MFA state check
+/**
+ * Checks the current MFA status
+ * - Gets the authenticator assurance level
+ * - Lists all TOTP factors
+ * - Updates the UI based on status
+ * - Re-binds the button after UI update
+ */
 async function checkMFAStatus() {
   try {
-    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (error) throw error
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw error;
     
-    // Check if user has any enrolled factors
-    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors()
-    if (factorsError) throw factorsError
+    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+    if (factorsError) throw factorsError;
     
-    const totpFactors = factors.totp || []
-    const hasMFA = totpFactors.length > 0
+    const totpFactors = factors.totp || [];
+    const hasMFA = totpFactors.length > 0;
     
-    // Update UI based on MFA status
-    updateMFAUI(hasMFA)
+    updateMFAUI(hasMFA);
+    await setupMFAButton();
     
-    return hasMFA
-  } catch (err) {
-    console.error('Error checking MFA status:', err)
-    return false
+    return hasMFA;
+  } catch (_) {
+    return false;
   }
 }
 
@@ -967,97 +1062,73 @@ function updateMFAUI(hasMFA) {
   }
 }
 
-// Main 2FA enable flow
+/**
+ * Main 2FA enable flow
+ * - Opens the 2FA setup modal
+ * - Starts the enrollment process
+ * - Shows error toast if enrollment fails
+ */
 async function enable2FA() {
   try {
-    // First, check if user already has MFA
-    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
-    if (listError) throw listError
-    
-    const totpFactors = factors.totp || []
-    const hasMFA = totpFactors.length > 0
-    
-    if (hasMFA) {
-      // If MFA is already enabled, show a confirmation dialog before disabling
-      const shouldDisable = confirm(
-        'Two-factor authentication is currently enabled.\n\n' +
-        'Disabling it will make your account less secure. Continue?'
-      )
-      
-      if (shouldDisable) {
-        await disable2FA()
-        // After disabling, we can start fresh
-        // Wait a moment for cleanup, then try again
-        setTimeout(() => {
-          open2FAModal()
-          startMFAEnrollment()
-        }, 500)
-      }
-      return
-    }
-    
-    // No existing factors, proceed with enrollment
-    open2FAModal()
-    await startMFAEnrollment()
-    
-  } catch (err) {
-    console.error('Error in 2FA flow:', err)
-    showToast('Failed to set up 2FA: ' + err.message)
-    close2FAModal()
+    open2FAModal();
+    await startMFAEnrollment();
+  } catch (_) {
+    showToast('Failed to set up 2FA. Please try again.');
+    close2FAModal();
   }
 }
+
 // Open the 2FA modal
 function open2FAModal() {
-  const modal = document.getElementById('modal-2fa')
-  const qrStep = document.getElementById('mfa-step-qr')
-  const successStep = document.getElementById('mfa-step-success')
-  const footer = document.getElementById('modal-2fa-footer')
-  const verifyBtn = document.getElementById('mfa-verify-btn')
-  const codeInput = document.getElementById('mfa-verify-code')
-  const errorEl = document.getElementById('mfa-error')
+  // Reset 2FA-specific state
+  const qrStep = document.getElementById('mfa-step-qr');
+  const successStep = document.getElementById('mfa-step-success');
+  const footer = document.getElementById('modal-2fa-footer');
+  const verifyBtn = document.getElementById('mfa-verify-btn');
+  const codeInput = document.getElementById('mfa-verify-code');
+  const errorEl = document.getElementById('mfa-error');
   
-  // Reset state
-  qrStep.hidden = false
-  successStep.hidden = true
-  footer.hidden = false
-  verifyBtn.disabled = true
-  codeInput.value = ''
-  errorEl.hidden = true
+  if (qrStep) qrStep.hidden = false;
+  if (successStep) successStep.hidden = true;
+  if (footer) footer.hidden = false;
+  if (verifyBtn) verifyBtn.disabled = true;
+  if (codeInput) codeInput.value = '';
+  if (errorEl) errorEl.hidden = true;
   
-  modal.classList.add('is-open')
-  document.body.style.overflow = 'hidden'
+  // Use centralized openModal
+  openModal('modal-2fa');
   
   // Focus on code input after QR loads
-  setTimeout(() => codeInput.focus(), 500)
+  setTimeout(() => {
+    const input = document.getElementById('mfa-verify-code');
+    if (input) input.focus();
+  }, 500);
 }
 
 // Close the 2FA modal
 function close2FAModal() {
-  const modal = document.getElementById('modal-2fa')
-  if (modal) {
-    modal.classList.remove('is-open')
-    document.body.style.overflow = ''
-  }
-  
   // Reset 2FA state
-  mfaFactorId = null
-  mfaChallengeId = null
-  mfaSecret = null
+  mfaFactorId = null;
+  mfaChallengeId = null;
+  mfaSecret = null;
   
   // Reset UI
-  const qrStep = document.getElementById('mfa-step-qr')
-  const successStep = document.getElementById('mfa-step-success')
-  const footer = document.getElementById('modal-2fa-footer')
-  const loading = document.getElementById('mfa-loading')
-  const errorEl = document.getElementById('mfa-error')
-  const codeInput = document.getElementById('mfa-verify-code')
+  const qrStep = document.getElementById('mfa-step-qr');
+  const successStep = document.getElementById('mfa-step-success');
+  const footer = document.getElementById('modal-2fa-footer');
+  const loading = document.getElementById('mfa-loading');
+  const errorEl = document.getElementById('mfa-error');
+  const codeInput = document.getElementById('mfa-verify-code');
   
-  if (qrStep) qrStep.hidden = false
-  if (successStep) successStep.hidden = true
-  if (footer) footer.hidden = false
-  if (loading) loading.hidden = true
-  if (errorEl) errorEl.hidden = true
-  if (codeInput) codeInput.value = ''
+  if (qrStep) qrStep.hidden = false;
+  if (successStep) successStep.hidden = true;
+  if (footer) footer.hidden = false;
+  if (loading) loading.hidden = true;
+  if (errorEl) errorEl.hidden = true;
+  if (codeInput) codeInput.value = '';
+  
+  // Use centralized closeAllModals
+  closeAllModals();
 }
 
 
@@ -1146,60 +1217,86 @@ function showFallbackQR(container) {
     </div>
   `
 }
-// Verify the 6-digit code
+/**
+ * Verifies the 6-digit MFA code from the user's authenticator app
+ */
 async function verifyMFA() {
-  const codeInput = document.getElementById('mfa-verify-code')
-  const errorEl    = document.getElementById('mfa-error')
-  const errorText  = document.getElementById('mfa-error-text')
-  const verifyBtn  = document.getElementById('mfa-verify-btn')
-  const loading    = document.getElementById('mfa-loading')
-  const code       = codeInput.value.replace(/\D/g, '')
-  const group      = document.querySelector('#mfa-step-qr .mfa-code-group')
+  const codeInput = document.getElementById('mfa-verify-code');
+  const errorEl = document.getElementById('mfa-error');
+  const errorText = document.getElementById('mfa-error-text');
+  const verifyBtn = document.getElementById('mfa-verify-btn');
+  const loading = document.getElementById('mfa-loading');
+  const group = document.querySelector('#mfa-step-qr .mfa-code-group');
+  const code = codeInput.value.replace(/\D/g, '');
 
   if (code.length !== 6) {
-    errorText.textContent = 'Please enter a valid 6-digit code'
-    errorEl.hidden = false
-    return
+    errorText.textContent = 'Please enter a valid 6-digit code';
+    errorEl.hidden = false;
+    return;
   }
 
   try {
-    loading.hidden = false
-    verifyBtn.disabled = true
+    loading.hidden = false;
+    verifyBtn.disabled = true;
 
     const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
       factorId: mfaFactorId
-    })
-    if (challengeError) throw challengeError
-    mfaChallengeId = challengeData.id
+    });
+    if (challengeError) throw challengeError;
+    mfaChallengeId = challengeData.id;
 
     const { error: verifyError } = await supabase.auth.mfa.verify({
       factorId: mfaFactorId,
       challengeId: mfaChallengeId,
       code: code
-    })
-    if (verifyError) throw verifyError
+    });
+    if (verifyError) throw verifyError;
 
-    showSuccessState()
-    await checkMFAStatus()
+    showSuccessState();
+
+    const { error: enableError } = await supabase
+      .from('users')
+      .update({ mfa_enabled: true })
+      .eq('id', currentUser.id);
+    
+    // Handle error silently or send to error tracking
+    if (enableError) {
+      // Log to error tracking service
+      // Sentry.captureException(enableError);
+    }
+
+    currentProfile.mfa_enabled = true;
+
+    await supabase.from('notifications').insert({
+      user_id: currentUser.id,
+      type: 'mfa_enabled',
+      title: 'Two-factor authentication enabled',
+      category: 'security',
+    });
+
+    await checkMFAStatus();
 
   } catch (err) {
-    console.error('Verification error:', err)
-    loading.hidden = true
-    verifyBtn.disabled = false
+    // Send to error tracking service instead of console
+    // Sentry.captureException(err);
+    
+    loading.hidden = true;
+    verifyBtn.disabled = false;
 
-    errorText.textContent = 'Invalid verification code. Please check your authenticator app and try again.'
-    errorEl.hidden = false
+    errorText.textContent = 'Invalid verification code. Please check your authenticator app and try again.';
+    errorEl.hidden = false;
 
-    codeInput.value = ''
-    const boxes = Array.from(document.querySelectorAll('#mfa-step-qr .mfa-code-box'))
-    boxes.forEach(b => b.value = '')
+    codeInput.value = '';
+    const boxes = Array.from(document.querySelectorAll('#mfa-step-qr .mfa-code-box'));
+    boxes.forEach(b => b.value = '');
 
-    group?.classList.add('mfa-code-group--error')
-    setTimeout(() => group?.classList.remove('mfa-code-group--error'), 400)
+    group?.classList.add('mfa-code-group--error');
+    setTimeout(() => group?.classList.remove('mfa-code-group--error'), 400);
 
-    boxes[0]?.focus()
+    boxes[0]?.focus();
   }
 }
+
 // Show success state
 function showSuccessState() {
   const qrStep = document.getElementById('mfa-step-qr')
@@ -1219,156 +1316,372 @@ function showSuccessState() {
   }, 3000)
 }
 
-// Disable 2FA
-async function disable2FA() {
-  try {
-    const { data: factors } = await supabase.auth.mfa.listFactors()
-    const totpFactors = factors.totp || []
-    
-    if (totpFactors.length === 0) {
-      showToast('No 2FA factors found')
-      return
-    }
-    
-    // Show loading/confirm
-    showToast('Disabling 2FA...')
-    
-    // Unenroll all TOTP factors
-    for (const factor of totpFactors) {
-      const { error } = await supabase.auth.mfa.unenroll({
-        factorId: factor.id
-      })
-      if (error) throw error
-    }
-    
-    showToast('Two-factor authentication has been disabled')
-    await checkMFAStatus()
-    
-    // Reset state
-    mfaFactorId = null
-    mfaChallengeId = null
-    mfaSecret = null
-    
-    // Update UI
-    updateMFAUI(false)
-    
-  } catch (err) {
-    console.error('Error disabling 2FA:', err)
-    showToast('Failed to disable 2FA: ' + err.message)
-  }
-}
-
-// Update the MFA button click handler
+/**
+ * Sets up the MFA (2FA) button click handler
+ * The button toggles between "Enable 2FA" and "Disable 2FA" based on current state
+ */
 async function setupMFAButton() {
-  const mfaBtn = document.getElementById('enable-mfa-btn')
-  if (mfaBtn) {
-    mfaBtn.addEventListener('click', async function(e) {
-      e.preventDefault()
+  const mfaBtn = document.getElementById('enable-mfa-btn');
+  if (!mfaBtn) return;
 
-      if (currentProfile.mfa_enabled) {
-        await requestDisableMfa()
-        return
-      }
+  // Clone and replace to remove any existing event listeners
+  const newBtn = mfaBtn.cloneNode(true);
+  mfaBtn.parentNode.replaceChild(newBtn, mfaBtn);
 
-      await enable2FA()
-    })
-  }
+  // Attach the click handler
+  newBtn.addEventListener('click', async function(e) {
+    e.preventDefault();
+
+    // Check if user has an active 2FA factor
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const hasLiveFactor = (factors?.totp?.length ?? 0) > 0;
+
+    if (hasLiveFactor) {
+      // 2FA is enabled → go to disable flow
+      await requestDisableMfa();
+    } else {
+      // 2FA is disabled → go to enable flow
+      await enable2FA();
+    }
+  });
 }
 /* ── Disable 2FA — wallet guard + step-up re-auth ─────────────── */
 
+/**
+ * Handles the "Disable 2FA" flow
+ * 1. Checks if wallet balance is $0 (prevents disabling if funds exist)
+ * 2. Checks if device is trusted
+ * 3. Opens the disable modal with appropriate steps
+ */
 async function requestDisableMfa() {
-  // Re-fetch balance instead of trusting the cached profile — avoids a
-  // stale-tab bypass if the wallet was emptied in another tab/session.
-  const { data: fresh } = await supabase
-    .from('users')
-    .select('wallet_balance_cents')
-    .eq('id', currentUser.id)
-    .single()
+  try {
+    // Close the 2FA setup modal if it's open
+    const twoFAModal = document.getElementById('modal-2fa');
+    if (twoFAModal && twoFAModal.classList.contains('is-open')) {
+      twoFAModal.classList.remove('is-open');
+      twoFAModal.style.display = 'none';
+      twoFAModal.style.visibility = 'hidden';
+      twoFAModal.style.opacity = '0';
+    }
 
-  const balance = fresh?.wallet_balance_cents ?? currentProfile.wallet_balance_cents ?? 0
-  if (balance > 0) {
-    showToast('Withdraw your balance to $0 before disabling 2FA')
-    return
+    // Check wallet balance
+    const { data: fresh } = await supabase
+      .from('users')
+      .select('wallet_balance_cents')
+      .eq('id', currentUser.id)
+      .single();
+
+    const balance = fresh?.wallet_balance_cents ?? currentProfile.wallet_balance_cents ?? 0;
+
+    // Prevent disabling if wallet has funds
+    if (balance > 0) {
+      showToast('Withdraw your balance to $0 before disabling 2FA');
+      return;
+    }
+
+    // Check if this device is trusted
+    deviceTrustedForDisable = await isDeviceTrusted(currentUser.id);
+
+    // Prepare modal UI
+    const stepCode = document.getElementById('disable-mfa-step-code');
+    const stepPw = document.getElementById('disable-mfa-step-password');
+    const lostWrap = document.getElementById('disable-mfa-lost-link-wrap');
+
+    if (stepCode) stepCode.hidden = false;
+    if (stepPw) stepPw.hidden = true;
+    if (lostWrap) lostWrap.hidden = !deviceTrustedForDisable;
+
+    // Reset code boxes
+    const boxes = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'));
+    boxes.forEach(b => b.value = '');
+    
+    // Reset errors
+    const errorEl = document.getElementById('disable-mfa-error');
+    if (errorEl) errorEl.hidden = true;
+    
+    const pwErrorEl = document.getElementById('disable-mfa-password-error');
+    if (pwErrorEl) pwErrorEl.hidden = true;
+    
+    const pwInput = document.getElementById('disable-mfa-password-input');
+    if (pwInput) pwInput.value = '';
+    
+    const confirmBtn = document.getElementById('disable-mfa-confirm-btn');
+    if (confirmBtn) confirmBtn.disabled = true;
+
+    // Close all other modals
+    document.querySelectorAll('.modal-backdrop.is-open').forEach(m => {
+      if (m.id !== 'modal-disable-mfa') {
+        m.classList.remove('is-open');
+        m.style.display = 'none';
+        m.style.visibility = 'hidden';
+        m.style.opacity = '0';
+      }
+    });
+    
+    // Open the disable modal
+    openModal('modal-disable-mfa');
+
+    // Focus first code box
+    setTimeout(() => boxes[0]?.focus(), 200);
+
+  } catch (_) {
+    showToast('Something went wrong opening the disable screen');
   }
-
-  const boxes = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'))
-  boxes.forEach(b => b.value = '')
-  document.getElementById('disable-mfa-error').hidden = true
-  document.getElementById('disable-mfa-confirm-btn').disabled = true
-
-  openModal('modal-disable-mfa')
-  setTimeout(() => boxes[0]?.focus(), 200)
 }
 
+/**
+ * Binds event listeners for the disable 2FA modal
+ * Handles:
+ * - Code input with auto-advance
+ * - Paste support for codes
+ * - Lost device link → password fallback
+ * - Back to code link
+ * - Confirm button
+ */
 function bindDisableMfaModal() {
-  const boxes      = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'))
-  const confirmBtn = document.getElementById('disable-mfa-confirm-btn')
-  const errorEl    = document.getElementById('disable-mfa-error')
+  const boxes = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'));
+  const confirmBtn = document.getElementById('disable-mfa-confirm-btn');
+  const errorEl = document.getElementById('disable-mfa-error');
+  const lostLink = document.getElementById('disable-mfa-lost-link');
+  const backLink = document.getElementById('disable-mfa-back-to-code-link');
+  const pwInput = document.getElementById('disable-mfa-password-input');
 
+  // Guard: exit if required elements are missing
+  if (!confirmBtn || !errorEl || !boxes.length) return;
+
+  // --- Code box input handling ---
   boxes.forEach((box, i) => {
+    // Auto-advance on input
     box.addEventListener('input', () => {
-      box.value = box.value.replace(/\D/g, '').slice(0, 1)
-      errorEl.hidden = true
-      if (box.value && i < boxes.length - 1) boxes[i + 1].focus()
-      confirmBtn.disabled = boxes.map(b => b.value).join('').length !== 6
-    })
-    box.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus()
-    })
-  })
+      box.value = box.value.replace(/\D/g, '').slice(0, 1);
+      errorEl.hidden = true;
+      
+      if (box.value && i < boxes.length - 1) {
+        boxes[i + 1].focus();
+      }
+      
+      const code = boxes.map(b => b.value).join('');
+      confirmBtn.disabled = code.length !== 6;
+    });
 
-  confirmBtn.addEventListener('click', confirmDisableMfa)
+    // Backspace to previous box
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && i > 0) {
+        boxes[i - 1].focus();
+      }
+    });
+
+    // Paste support
+    box.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      digits.split('').forEach((d, idx) => {
+        if (boxes[idx]) boxes[idx].value = d;
+      });
+      const nextFocus = Math.min(digits.length, boxes.length - 1);
+      boxes[nextFocus]?.focus();
+      // Trigger input event to update confirm button state
+      boxes[0]?.dispatchEvent(new Event('input'));
+    });
+  });
+
+  // --- Lost device link (switches to password fallback) ---
+  lostLink?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const stepCode = document.getElementById('disable-mfa-step-code');
+    const stepPw = document.getElementById('disable-mfa-step-password');
+    
+    if (stepCode) stepCode.hidden = true;
+    if (stepPw) stepPw.hidden = false;
+    
+    confirmBtn.disabled = true;
+    if (pwInput) {
+      pwInput.value = '';
+      pwInput.focus();
+    }
+  });
+
+  // --- Back to code link ---
+  backLink?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const stepCode = document.getElementById('disable-mfa-step-code');
+    const stepPw = document.getElementById('disable-mfa-step-password');
+    
+    if (stepCode) stepCode.hidden = false;
+    if (stepPw) stepPw.hidden = true;
+    
+    const code = boxes.map(b => b.value).join('');
+    confirmBtn.disabled = code.length !== 6;
+  });
+
+  // --- Password input validation ---
+  pwInput?.addEventListener('input', () => {
+    const pwError = document.getElementById('disable-mfa-password-error');
+    if (pwError) pwError.hidden = true;
+    confirmBtn.disabled = pwInput.value.length === 0;
+  });
+
+  // --- Confirm button ---
+  confirmBtn.addEventListener('click', confirmDisableMfa);
+}
+async function confirmDisableMfa() {
+  const passwordStepActive = !document.getElementById('disable-mfa-step-password').hidden;
+  if (passwordStepActive) {
+    await confirmDisableMfaViaPassword();
+  } else {
+    await confirmDisableMfaViaCode();
+  }
 }
 
-async function confirmDisableMfa() {
-  const boxes      = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'))
-  const errorEl    = document.getElementById('disable-mfa-error')
-  const confirmBtn = document.getElementById('disable-mfa-confirm-btn')
-  const code       = boxes.map(b => b.value).join('')
-  if (code.length !== 6) return
+/**
+ * Disables 2FA using password verification (fallback for trusted devices)
+ */
+async function confirmDisableMfaViaPassword() {
+  const input = document.getElementById('disable-mfa-password-input');
+  const errorEl = document.getElementById('disable-mfa-password-error');
+  const confirmBtn = document.getElementById('disable-mfa-confirm-btn');
+  const password = input?.value || '';
+  
+  if (!password) return;
 
-  confirmBtn.disabled = true
-  confirmBtn.textContent = 'Verifying…'
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = 'Verifying…';
 
   try {
-    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
-    if (listError) throw listError
-    const totpFactor = factors?.totp?.[0]
-    if (!totpFactor) throw new Error('No 2FA factor found')
+    // Re-authenticate with password
+    const { error: reauthError } = await supabase.auth.signInWithPassword({
+      email: currentProfile.email,
+      password,
+    });
+    if (reauthError) throw reauthError;
 
-    // Step-up proof: must produce a *current* valid code before removal.
-    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: totpFactor.id })
-    if (challengeError) throw challengeError
+    // Unenroll all TOTP factors
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    for (const f of factors?.totp ?? []) {
+      await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+
+    // Update user profile
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ mfa_enabled: false })
+      .eq('id', currentUser.id);
+    if (updateError) throw updateError;
+
+    // Clear trusted devices
+    await supabase.from('trusted_devices').delete().eq('user_id', currentUser.id);
+    localStorage.removeItem(`rekko:trusted_device:${currentUser.id}`);
+
+    // Create notification
+    await supabase.from('notifications').insert({
+      user_id: currentUser.id,
+      type: 'mfa_disabled_lost_device',
+      title: 'Two-factor authentication disabled — recovered via trusted device',
+      category: 'security',
+    });
+
+    // Update UI state
+    currentProfile.mfa_enabled = false;
+    await renderMfaStatus();
+    await setupMFAButton();
+    closeAllModals();
+    showToast('Two-factor authentication disabled');
+
+  } catch (_) {
+    // Show user-friendly error
+    if (errorEl) {
+      errorEl.textContent = 'Incorrect password. Please try again.';
+      errorEl.hidden = false;
+    }
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  } finally {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Confirm & disable';
+  }
+}
+/**
+ * Disables 2FA using TOTP code verification
+ * - Verifies the current 6-digit code
+ * - Unenrolls the TOTP factor
+ * - Updates user profile and clears trusted devices
+ */
+async function confirmDisableMfaViaCode() {
+  const boxes = Array.from(document.querySelectorAll('#disable-mfa-code-group .mfa-code-box'));
+  const errorEl = document.getElementById('disable-mfa-error');
+  const confirmBtn = document.getElementById('disable-mfa-confirm-btn');
+  const code = boxes.map(b => b.value).join('');
+  
+  if (code.length !== 6) return;
+
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = 'Verifying…';
+
+  try {
+    // Get the TOTP factor
+    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
+    if (listError) throw listError;
+    const totpFactor = factors?.totp?.[0];
+    if (!totpFactor) throw new Error('No 2FA factor found');
+
+    // Step-up proof: verify current code before removal
+    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ 
+      factorId: totpFactor.id 
+    });
+    if (challengeError) throw challengeError;
 
     const { error: verifyError } = await supabase.auth.mfa.verify({
       factorId: totpFactor.id,
       challengeId: challenge.id,
       code,
-    })
-    if (verifyError) throw verifyError
+    });
+    if (verifyError) throw verifyError;
 
-    const { error: unenrollError } = await supabase.auth.mfa.unenroll({ factorId: totpFactor.id })
-    if (unenrollError) throw unenrollError
+    // Unenroll the factor
+    const { error: unenrollError } = await supabase.auth.mfa.unenroll({ 
+      factorId: totpFactor.id 
+    });
+    if (unenrollError) throw unenrollError;
 
+    // Update user profile
     const { error: updateError } = await supabase
       .from('users')
       .update({ mfa_enabled: false })
-      .eq('id', currentUser.id)
-    if (updateError) throw updateError
+      .eq('id', currentUser.id);
+    if (updateError) throw updateError;
 
-    currentProfile.mfa_enabled = false
-    await renderMfaStatus()
-    closeAllModals()
-    showToast('Two-factor authentication disabled')
+    // Clear trusted devices
+    await supabase.from('trusted_devices').delete().eq('user_id', currentUser.id);
+    localStorage.removeItem(`rekko:trusted_device:${currentUser.id}`);
 
-  } catch (err) {
-    errorEl.textContent = 'Incorrect code. Please try again.'
-    errorEl.hidden = false
-    boxes.forEach(b => b.value = '')
-    boxes[0]?.focus()
+    // Create notification
+    await supabase.from('notifications').insert({
+      user_id: currentUser.id,
+      type: 'mfa_disabled',
+      title: 'Two-factor authentication disabled',
+      category: 'security',
+    });
+
+    // Update UI state
+    currentProfile.mfa_enabled = false;
+    await renderMfaStatus();
+    await setupMFAButton();
+    closeAllModals();
+    showToast('Two-factor authentication disabled');
+
+  } catch (_) {
+    // Show user-friendly error
+    if (errorEl) {
+      errorEl.textContent = 'Incorrect code. Please try again.';
+      errorEl.hidden = false;
+    }
+    boxes.forEach(b => b.value = '');
+    boxes[0]?.focus();
   } finally {
-    confirmBtn.disabled = false
-    confirmBtn.textContent = 'Confirm & disable'
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Confirm & disable';
   }
 }
 // Add MFA status check to the init function

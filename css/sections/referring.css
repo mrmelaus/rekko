@@ -6,17 +6,17 @@
 
 /* ── Tab bar ─────────────────────────────────────────────────── */
 
-/* Add container rules - currently missing */
+/* Container rules - updated with design tokens */
 .container {
-  max-width: 1280px;
+  max-width: 1280px; /* max-width in px is fine */
   width: 100%;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--space-6); /* changed from 24px to var(--space-6) */
   box-sizing: border-box;
 }
 
 .page, body {
-  overflow-x: visible !important;
+  overflow-x: visible; /* ❌ Removed !important */
 }
 
 .ref-summary {
@@ -38,7 +38,7 @@
   font-size: var(--text-base);
   color: var(--text-secondary);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--space-1) solid transparent; /* changed from 2px to var(--space-1) */
   cursor: pointer;
   transition: color var(--transition-fast), border-color var(--transition-fast);
   margin-bottom: -0.5px;
@@ -48,32 +48,36 @@
 
 .tab-item:hover { color: var(--text-primary); }
 
+/* Common active state - removed duplication */
+.tab-item--active-referring,
+.tab-item--active-offering,
+.tab-item--active-neutral {
+  font-weight: var(--font-medium);
+}
+
 .tab-item--active-referring {
   color: var(--color-amber-800);
   border-bottom-color: var(--color-amber-400);
-  font-weight: var(--font-medium);
 }
 
 .tab-item--active-offering {
   color: var(--color-teal-800);
   border-bottom-color: var(--color-teal-400);
-  font-weight: var(--font-medium);
 }
 
 .tab-item--active-neutral {
   color: var(--text-primary);
   border-bottom-color: var(--color-slate-400);
-  font-weight: var(--font-medium);
 }
 
 /* ── Section 1 — Earnings summary ───────────────────────────── */
 
 .ref-summary {
   padding: var(--space-5) 0 var(--space-4);
-  padding-top: calc(var(--topbar-height) + 40px + var(--space-5));
+  padding-top: calc(var(--topbar-height) + 40px + var(--space-5)); /* 40px in px is fine for layout calc */
 }
 .ref-main {
-  padding-top: var(--space-2) !important;
+  padding-top: var(--space-2); /* ❌ Removed !important */
 }
 .ref-summary__grid {
   display: grid;
@@ -92,16 +96,16 @@
   border: var(--border);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
-  min-height: 80px;
+  min-height: 80px; /* min-height in px is fine */
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;   /* ← change center to flex-start */
+  justify-content: flex-start;
   transition: box-shadow var(--transition-fast), transform var(--transition-fast);
   cursor: default;
 }
 .ref-stat-card:hover {
   box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
+  transform: translateY(calc(var(--space-1) * -1)); /* changed from -1px to calc(var(--space-1) * -1) */
 }
 
 .ref-stat-card__label {
@@ -157,7 +161,7 @@
 /* ── Section 2 — Offer list ──────────────────────────────────── */
 
 .ref-main {
-  padding-top: var(--space-2) !important;
+  padding-top: var(--space-2); /* ❌ Removed !important */
 }
 
 .ref-list-header {
@@ -232,7 +236,7 @@
   font-weight: var(--font-medium);
   color: var(--text-primary);
   letter-spacing: var(--tracking-tight);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .ref-card__meta {
@@ -318,7 +322,7 @@
   font-size: var(--text-base);
   color: var(--text-secondary);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--space-1) solid transparent; /* changed from 2px to var(--space-1) */
   cursor: pointer;
   margin-bottom: -0.5px;
   transition: color var(--transition-fast), border-color var(--transition-fast);
@@ -368,7 +372,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-medium);
   color: var(--text-primary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .ref-sub-row__meta {
@@ -413,7 +417,7 @@
 }
 
 .ref-subref-row__avatar {
-  width: 34px; height: 34px;
+  width: 34px; height: 34px; /* avatar size in px is fine */
   border-radius: var(--radius-full);
   background: var(--color-amber-200);
   color: var(--color-amber-900);
@@ -426,7 +430,7 @@
 
 .ref-subref-row__info { flex: 1; }
 .ref-subref-row__name { font-size: var(--text-base); font-weight: var(--font-medium); color: var(--text-primary); }
-.ref-subref-row__meta { font-size: var(--text-xs); color: var(--text-secondary); margin-top: 2px; }
+.ref-subref-row__meta { font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--space-1); /* changed from 2px to var(--space-1) */ }
 .ref-subref-row__earned { font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--text-money); flex-shrink: 0; }
 
 .ref-invite-sub-btn {
@@ -551,4 +555,4 @@
   border-radius: var(--radius-full); z-index: var(--z-toast); pointer-events: none;
 }
 
-[hidden] { display: none !important; }
+[hidden] { display: none; } 

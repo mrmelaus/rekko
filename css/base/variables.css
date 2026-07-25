@@ -1,5 +1,5 @@
 /* ============================================================
-   REKKO — DESIGN TOKENS
+   REKKO — DESIGN TOKENS (REM-ONLY)
    Single source of truth for all visual decisions.
    Import this first in every CSS file via main.css.
    ============================================================ */
@@ -32,14 +32,14 @@
      TYPE SCALE — rem-based, defined once
      Use these vars everywhere. Never hardcode px font sizes.
   ---------------------------------------------------------- */
-  --text-xs:   0.6875rem;   /* 11px — labels, legal, micro badges */
-  --text-sm:   0.75rem;     /* 12px — secondary meta, timestamps  */
-  --text-base: 0.875rem;    /* 14px — body, form fields, rows     */
-  --text-md:   1rem;        /* 16px — card titles, tab labels     */
-  --text-lg:   1.125rem;    /* 18px — section headings            */
-  --text-xl:   1.375rem;    /* 22px — page headings               */
-  --text-2xl:  1.75rem;     /* 28px — dashboard stat numbers      */
-  --text-3xl:  2.25rem;     /* 36px — hero / wallet balance       */
+  --text-xs:   0.6875rem;   /* 11px */
+  --text-sm:   0.75rem;     /* 12px */
+  --text-base: 0.875rem;    /* 14px */
+  --text-md:   1rem;        /* 16px */
+  --text-lg:   1.125rem;    /* 18px */
+  --text-xl:   1.375rem;    /* 22px */
+  --text-2xl:  1.75rem;     /* 28px */
+  --text-3xl:  2.25rem;     /* 36px */
 
   --font-regular: 400;
   --font-medium:  500;
@@ -167,11 +167,11 @@
   /* ----------------------------------------------------------
      BORDER RADIUS
   ---------------------------------------------------------- */
-  --radius-sm:   4px;
-  --radius-md:   8px;
-  --radius-lg:   12px;
-  --radius-xl:   16px;
-  --radius-full: 9999px;
+  --radius-sm:   0.25rem;  /* 4px */
+  --radius-md:   0.5rem;   /* 8px */
+  --radius-lg:   0.75rem;  /* 12px */
+  --radius-xl:   1rem;     /* 16px */
+  --radius-full: 9999px;   /* stays px for infinite roundness */
 
   /* ----------------------------------------------------------
      SHADOWS — modals and dropdowns only
@@ -188,11 +188,11 @@
   --transition-slow: 350ms ease;
 
   /* ----------------------------------------------------------
-     LAYOUT
+     LAYOUT — ALL VALUES NOW IN rem
   ---------------------------------------------------------- */
-  --topbar-height:    52px;
-  --bottomnav-height: 60px;
-  --content-max:      1100px;
+  --topbar-height:    3.25rem;   /* 52px → rem */
+  --bottomnav-height: 3.75rem;   /* 60px → rem */
+  --content-max:      68.75rem;  /* 1100px → rem */
   --panel-padding:    var(--space-5);
   --card-padding:     var(--space-4) var(--space-5);
 

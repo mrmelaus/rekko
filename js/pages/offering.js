@@ -3,8 +3,8 @@
    Wired to Supabase. Replaces mock MOCK object with real queries.
    URL params: ?offer=ID&lead=ID&action=confirm (from dashboard)
    ============================================================ */
-
 import { supabase, requireAuth, getUserProfile, fmt } from '../lib/supabase.js'
+import { fetchLookupData as fetchLookupDataFromLib, populateIndustrySelect, getIndustryName } from '../lib/data.js'
 
 /* ── State ───────────────────────────────────────────────────── */
 
@@ -60,6 +60,18 @@ function bindDrawerControls() {
     })
 }
 
+async function loadLookupData() {
+  try {
+    const { industries, states } = await fetchLookupDataFromLib()
+    window._industries = industries
+    window._states = states
+    populateIndustrySelect(document.getElementById('co-industry'))
+    populateCoverageStates() 
+    bindCoverageToggle()      
+  } catch (_) {
+    // Silent fail - cache or empty will handle it
+  }
+}
 /* ── Init ────────────────────────────────────────────────────── */
 
 async function init() {
@@ -68,6 +80,7 @@ async function init() {
   currentUser = user
   currentProfile = await getUserProfile(user.id)
 
+  await loadLookupData()
   await loadOffers()
   renderSummaryBar()
   renderOffers()
@@ -926,9 +939,10 @@ function initialsOf(name) {
 
 function industryLabel(industry) {
   if (!industry) return ''
-  return industry.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
+  const industries = window._industries || []
+  const found = industries.find(i => i.code === industry)
+  return found ? found.name : industry.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
 }
-
 function coverageLabel(offer) {
   if (offer.coverage_type === 'national') return 'National'
   if (offer.coverage_type === 'state') return offer.coverage_states?.join(', ') ?? 'State'
@@ -956,31 +970,262 @@ function statusLabel(s) {
 function statusBadge(s) {
   return { submitted:'info', valid:'success', pending_conversion:'warning', converted:'converted', expired:'neutral', duplicate:'danger', invalid:'danger' }[s] ?? 'neutral'
 }
+/**
+ * Populate the coverage dropdown with states from Supabase
+ */
+function populateCoverageDropdown() {
+    const coverageSelect = document.getElementById('co-coverage')
+    if (!coverageSelect) return
+
+    // Get states from cache or window
+    let states = []
+    const cached = localStorage.getItem('rekko:states')
+    if (cached) {
+        try {
+            states = JSON.parse(cached)
+        } catch (_) {}
+    }
+    if (states.length === 0 && window._states) {
+        states = window._states
+    }
+
+    // Clear existing options (keep the first one - "Select coverage")
+    while (coverageSelect.options.length > 1) {
+        coverageSelect.remove(1)
+    }
+
+    // Add states in alphabetical order (they should already be sorted from the database)
+    states.forEach(state => {
+        const option = document.createElement('option')
+        option.value = state.code
+        option.textContent = state.name
+        coverageSelect.appendChild(option)
+    })
+}
+
+/**
+ * Populate the coverage states with checkboxes
+ */
+function populateCoverageStates() {
+    const container = document.getElementById('coverage-states-list')
+    if (!container) return
+
+    // Get states from cache or window
+    let states = []
+    const cached = localStorage.getItem('rekko:states')
+    if (cached) {
+        try {
+            states = JSON.parse(cached)
+        } catch (_) {}
+    }
+    if (states.length === 0 && window._states) {
+        states = window._states
+    }
+
+    container.innerHTML = ''
+    states.forEach(state => {
+        const label = document.createElement('label')
+        label.style.cssText = `
+            display: flex; 
+            align-items: center; 
+            gap: var(--space-2); 
+            font-size: var(--text-base); 
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: var(--space-1) 0;
+        `
+        
+        const checkbox = document.createElement('input')
+        checkbox.type = 'checkbox'
+        checkbox.value = state.code
+        checkbox.className = 'coverage-state-checkbox'
+        checkbox.dataset.code = state.code
+        
+        label.appendChild(checkbox)
+        label.appendChild(document.createTextNode(state.name))
+        container.appendChild(label)
+    })
+}
+
+/**
+ * Toggle coverage states visibility based on radio selection
+ */
+function bindCoverageToggle() {
+    const radios = document.querySelectorAll('input[name="coverage-type"]')
+    const statesContainer = document.getElementById('coverage-states-container')
+    const hiddenInput = document.getElementById('co-coverage')
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', () => {
+            if (radio.value === 'national') {
+                statesContainer.hidden = true
+                hiddenInput.value = 'national'
+                // Uncheck all state checkboxes
+                document.querySelectorAll('.coverage-state-checkbox').forEach(cb => cb.checked = false)
+            } else {
+                statesContainer.hidden = false
+                hiddenInput.value = '' // Will be set by checkbox selection
+            }
+        })
+    })
+
+    // Update hidden input when checkboxes change
+    document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('coverage-state-checkbox')) {
+            const checked = document.querySelectorAll('.coverage-state-checkbox:checked')
+            const selectedStates = Array.from(checked).map(cb => cb.value)
+            if (selectedStates.length > 0) {
+                hiddenInput.value = selectedStates.join(',')
+            } else {
+                hiddenInput.value = ''
+            }
+        }
+    })
+}
 
 /* ── Submit create offer ──────────────────────────────────────── */
+// ── Helper: Fetch industry fields ──
+async function fetchIndustryFields(industryCode) {
+    try {
+        const { data, error } = await supabase
+            .from('industry_form_fields')
+            .select('*')
+            .eq('industry_code', industryCode)
+            .order('sort_order');
+        
+        if (error) throw error;
+        return data || [];
+    } catch (err) {
+        console.error('Error fetching industry fields:', err);
+        return [];
+    }
+}
+
+// ── Helper: Update optional fields based on industry ──
+function updateOptionalFields(fields) {
+    const container = document.getElementById('co-form-fields-container');
+    if (!container) return;
+
+    // COMPLETELY CLEAR the container - remove ALL children
+    while (container.firstChild) {
+        container.removeChild(container.firstChild);
+    }
+
+    // Add locked fields
+    const lockedFields = [
+        { name: 'Full name' },
+        { name: 'Mobile number' },
+        { name: 'Email address' },
+        { name: 'Suburb' },
+        { name: 'State' }
+    ];
+
+    lockedFields.forEach(field => {
+        const div = document.createElement('div');
+        div.className = 'co-form-field co-form-field--locked';
+        div.innerHTML = `
+            <div class="co-form-field__name">${field.name}</div>
+            <span class="co-form-field__badge">Always on</span>
+        `;
+        container.appendChild(div);
+    });
+
+    // Add dynamic fields
+    fields.forEach((field) => {
+        const fieldDiv = document.createElement('div');
+        fieldDiv.className = 'co-form-field';
+        fieldDiv.dataset.fieldGroup = field.field_key;
+        
+        fieldDiv.innerHTML = `
+            <div class="co-form-field__name">${field.field_label}</div>
+            <label class="co-toggle">
+                <input type="checkbox" data-field="${field.field_key}" />
+                <span class="co-toggle__track"></span>
+            </label>
+        `;
+        
+        container.appendChild(fieldDiv);
+    });
+}
 
 function bindCreateOfferSubmit() {
+    // Populate industry dropdown
+    const industrySelect = document.getElementById('co-industry')
+    if (industrySelect) {
+        populateIndustrySelect(industrySelect)
+    }
+    populateCoverageStates()
+    bindCoverageToggle()
+
+    // ── Industry selection change handler ──
+    if (industrySelect) {
+        // Remove existing listener by cloning
+        const newSelect = industrySelect.cloneNode(true);
+        industrySelect.parentNode.replaceChild(newSelect, industrySelect);
+        
+        newSelect.addEventListener('change', async function() {
+            const selectedIndustry = this.value;
+            if (selectedIndustry) {
+                const fields = await fetchIndustryFields(selectedIndustry);
+                updateOptionalFields(fields);
+            } else {
+                updateOptionalFields([]);
+            }
+        });
+    }
+
     document.getElementById('co-drawer-submit')?.addEventListener('click', async () => {
         // Validation
         const title = document.getElementById('co-title').value.trim()
         const industry = document.getElementById('co-industry').value
         const trigger = document.getElementById('co-trigger').value
-        const coverage = document.getElementById('co-coverage').value
         const window = document.getElementById('co-window').value
         const subFee = parseFloat(document.getElementById('co-sub-fee').value) || 0
-        const conBonus = parseFloat(document.getElementById('co-con-bonus').value) || 0
+
+        // Get coverage type and selected states
+        const coverageTypeRadio = document.querySelector('input[name="coverage-type"]:checked')
+        const coverageType = coverageTypeRadio ? coverageTypeRadio.value : null
+        
+        let coverageStates = []
+        let coverageValue = ''
+        
+        // Validate coverage is selected
+        if (!coverageType) {
+            showToast('Please select coverage (National or Select states)')
+            return
+        }
+        
+        if (coverageType === 'national') {
+            coverageValue = 'national'
+            coverageStates = ['NSW','VIC','QLD','WA','SA','TAS','ACT','NT']
+        } else if (coverageType === 'states') {
+            const checkedBoxes = document.querySelectorAll('.coverage-state-checkbox:checked')
+            checkedBoxes.forEach(cb => {
+                coverageStates.push(cb.value)
+            })
+            coverageValue = coverageStates.join(',')
+            
+            if (coverageStates.length === 0) {
+                showToast('Please select at least one state or choose National')
+                return
+            }
+        }
 
         if (!title) { showToast('Please enter an offer title'); return }
         if (!industry) { showToast('Please select an industry'); return }
         if (!trigger) { showToast('Please select a conversion type'); return }
-        if (!coverage) { showToast('Please select coverage'); return }
+        if (!coverageValue) { showToast('Please select coverage'); return }
         if (!window) { showToast('Please select a conversion window'); return }
-        if (subFee === 0 && conBonus === 0) { showToast('At least one payout must be > $0'); return }
+        if (subFee === 0) { showToast('Please enter a payout amount'); return }
 
-        // Collect optional fields
+        // Collect optional fields from toggles
         const optionalFields = []
-        document.querySelectorAll('[data-field]').forEach(cb => {
-            if (cb.checked) optionalFields.push(cb.dataset.field)
+        document.querySelectorAll('.co-form-field:not(.co-form-field--locked)').forEach(field => {
+            const checkbox = field.querySelector('input[type="checkbox"][data-field]');
+            if (checkbox && checkbox.checked) {
+                const fieldKey = checkbox.dataset.field;
+                optionalFields.push(fieldKey);
+            }
         })
 
         const cap = parseInt(document.getElementById('co-cap').value) || null
@@ -994,16 +1239,15 @@ function bindCreateOfferSubmit() {
                     industry: industry,
                     conversion_type: trigger,
                     conversion_description: trigger,
-                    submission_fee: subFee,  // Changed: no * 100
-                    conversion_fee: conBonus, // Changed: no * 100
-                    coverage_type: coverage === 'national' ? 'national' : 'state',
-                    coverage_states: coverage === 'national' ? ['NSW','VIC','QLD','WA','SA','TAS','ACT','NT'] : [coverage],
+                    submission_fee: subFee,
+                    coverage_type: coverageType === 'national' ? 'national' : 'state',
+                    coverage_states: coverageStates,
                     conversion_window_days: parseInt(window),
                     monthly_lead_cap: cap,
                     optional_fields: optionalFields,
                     funding_type: 'card_on_file',
                     escrow_balance: 0.00,
-                    escrow_low_threshold: 500.00,  // Changed: now in dollars
+                    escrow_low_threshold: 500.00,
                     status: 'live'
                 })
                 .select()
@@ -1011,7 +1255,55 @@ function bindCreateOfferSubmit() {
 
             if (error) throw error
 
+            // ── SAVE FORM FIELDS ──
+            if (data && data.id) {
+                const selectedFields = [];
+                
+                // Check which fields are actually toggled on
+                document.querySelectorAll('.co-form-field:not(.co-form-field--locked)').forEach(field => {
+                    const checkbox = field.querySelector('input[type="checkbox"][data-field]');
+                    if (checkbox && checkbox.checked) {
+                        const fieldKey = checkbox.dataset.field;
+                        const fieldLabel = field.querySelector('.co-form-field__name')?.textContent || fieldKey;
+                        
+                        selectedFields.push({
+                            field_key: fieldKey,
+                            field_label: fieldLabel,
+                            field_type: 'text',
+                            is_required: false,
+                            sort_order: selectedFields.length
+                        });
+                    }
+                });
+
+                if (selectedFields.length > 0) {
+                    const { error: fieldsError } = await supabase
+                        .from('offer_form_fields')
+                        .insert(
+                            selectedFields.map(f => ({
+                                offer_id: data.id,
+                                field_key: f.field_key,
+                                field_label: f.field_label,
+                                field_type: f.field_type,
+                                is_required: f.is_required,
+                                sort_order: f.sort_order
+                            }))
+                        );
+                    if (fieldsError) {
+                        console.error('Failed to save form fields:', fieldsError);
+                    }
+                }
+            }
+
             showToast('Offer created successfully!')
+
+            await supabase.from('notifications').insert({
+              user_id: currentUser.id,
+              type: 'offer_created',
+              title: `Offer created — ${title}`,
+              category: 'offering',
+            })
+
             closeDrawer()
             await loadOffers()
             renderOffers(activeFilter)
@@ -1020,12 +1312,17 @@ function bindCreateOfferSubmit() {
             document.getElementById('co-title').value = ''
             document.getElementById('co-industry').value = ''
             document.getElementById('co-trigger').value = ''
-            document.getElementById('co-coverage').value = ''
             document.getElementById('co-window').value = ''
             document.getElementById('co-sub-fee').value = ''
-            document.getElementById('co-con-bonus').value = ''
             document.getElementById('co-cap').value = ''
             document.querySelectorAll('[data-field]').forEach(cb => cb.checked = false)
+            
+            // Reset coverage
+            const radios = document.querySelectorAll('input[name="coverage-type"]')
+            radios.forEach(r => r.checked = false)
+            document.getElementById('coverage-states-container').hidden = true
+            document.querySelectorAll('.coverage-state-checkbox').forEach(cb => cb.checked = false)
+            document.getElementById('co-coverage').value = ''
 
         } catch (err) {
             console.error(err)
@@ -1033,6 +1330,10 @@ function bindCreateOfferSubmit() {
         }
     })
 }
+
 /* ── Run ─────────────────────────────────────────────────────── */
+// Make functions globally accessible for debugging
+window.fetchIndustryFields = fetchIndustryFields;
+window.updateOptionalFields = updateOptionalFields;
 
 init()

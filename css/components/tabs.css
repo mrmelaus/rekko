@@ -17,7 +17,7 @@
   font-weight: var(--font-regular);
   color: var(--text-secondary);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--space-1) solid transparent;
   cursor: pointer;
   transition: color var(--transition-fast), border-color var(--transition-fast);
   margin-bottom: -0.5px;
@@ -25,24 +25,31 @@
   user-select: none;
 }
 
-.tab:hover { color: var(--text-primary); }
+.tab:hover {
+  color: var(--text-primary);
+}
 
+/* Common active state */
+.tab--active-offering,
+.tab--active-referring,
+.tab--active-neutral {
+  font-weight: var(--font-medium);
+}
+
+/* Individual active variants */
 .tab--active-offering {
   color: var(--text-offering);
   border-bottom-color: var(--color-teal-400);
-  font-weight: var(--font-medium);
 }
 
 .tab--active-referring {
   color: var(--text-referring);
   border-bottom-color: var(--color-amber-400);
-  font-weight: var(--font-medium);
 }
 
 .tab--active-neutral {
   color: var(--text-primary);
   border-bottom-color: var(--color-slate-400);
-  font-weight: var(--font-medium);
 }
 
 /* Pills — inner content toggles */

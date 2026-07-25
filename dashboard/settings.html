@@ -50,6 +50,7 @@
               <div class="settings-card__title">Profile</div>
               <div class="settings-card__sub">Your identity on Rekko</div>
             </div>
+            <button class="btn btn-ghost btn-sm" id="edit-profile-btn">Edit</button>
           </div>
 
           <div class="settings-photo-row">
@@ -58,61 +59,87 @@
           </div>
 
           <form id="profile-form">
-            <div class="settings-field-grid">
-              <div class="field">
-                <label class="label" for="profile-name">Display name</label>
-                <input class="input" type="text" id="profile-name" name="full_name" required />
-                <div class="field__hint">What people see on Rekko — doesn't need to be your full legal name</div>
-              </div>
-              <div class="field">
-                <label class="label" for="profile-mobile">Mobile</label>
-                <input class="input" type="tel" id="profile-mobile" name="mobile" required />
-              </div>
-              <div class="field field--full">
-                <label class="label" for="profile-email">Email</label>
-                <input class="input" type="email" id="profile-email" name="email" disabled />
-                <div class="field__hint">Contact support to change your email address</div>
-              </div>
-              <div class="field">
-                <label class="label" for="profile-industry">Primary industry</label>
-                <select class="select" id="profile-industry" name="industry" required>
-                  <option value="mortgage">Mortgage Broking</option>
-                  <option value="real_estate">Real Estate Sales</option>
-                  <option value="solar">Solar Installation</option>
-                  <option value="financial_planning">Financial Planning</option>
-                  <option value="conveyancing">Conveyancing</option>
-                  <option value="property_management">Property Management</option>
-                  <option value="home_building">Home Building</option>
-                  <option value="earthmoving">Earthmoving Equipment</option>
-                  <option value="insurance">Insurance</option>
-                  <option value="accounting">Accounting & Bookkeeping</option>
-                  <option value="legal">Legal Services</option>
-                  <option value="trades">Construction Trades</option>
-                  <option value="it">IT Support & Managed Services</option>
-                  <option value="automotive">Automotive</option>
-                  <option value="allied_health">Allied Health</option>
-                  <option value="car_finance">Car Finance & Personal Loans</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-              <div class="field">
-                <label class="label" for="profile-state">Primary state</label>
-                <select class="select" id="profile-state" name="state" required>
-                  <option value="NSW">New South Wales</option>
-                  <option value="VIC">Victoria</option>
-                  <option value="QLD">Queensland</option>
-                  <option value="WA">Western Australia</option>
-                  <option value="SA">South Australia</option>
-                  <option value="TAS">Tasmania</option>
-                  <option value="ACT">Australian Capital Territory</option>
-                  <option value="NT">Northern Territory</option>
-                </select>
-              </div>
-            </div>
-          </form>
+        <!-- Row 1: Display name + Legal name -->
+        <div class="settings-field-grid">
+          <div class="field">
+            <label class="label">Display name</label>
+            <div class="profile-readonly-value" id="profile-name-display">—</div>
+            <input class="input" type="text" id="profile-name" name="full_name" hidden />
+            <div class="field__hint">What people see on Rekko</div>
+          </div>
 
-          <div class="settings-card__footer">
-            <button class="btn btn-primary btn-sm" id="save-profile-btn">Save changes</button>
+          <div id="profile-legal-name" hidden>
+            <div class="field">
+              <label class="label" style="display: flex; align-items: center; gap: var(--space-2);">
+                Legal name <span style="font-size: var(--text-xs); color: var(--color-teal-600);">✓ Verified</span>
+              </label>
+              <div style="display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-page); border-radius: var(--radius-md); border: var(--border); color: var(--text-tertiary);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--text-tertiary);">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span id="profile-legal-name-value" style="font-weight: var(--font-medium);">—</span>
+              </div>
+              <div class="field__hint" id="profile-legal-name-status">Verified from your government ID</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Email + Mobile -->
+        <div class="settings-field-grid">
+          <div class="field">
+          <label class="label">Email</label>
+          <div class="profile-readonly-value" id="profile-email-display" style="color: var(--text-tertiary);">—</div>
+          <input class="input" type="email" id="profile-email" name="email" disabled hidden />
+          <div class="field__hint">Contact support to change your email address</div>
+        </div>
+
+          <div class="field">
+            <label class="label">Mobile</label>
+            <div class="profile-readonly-value" id="profile-mobile-display">—</div>
+            <input class="input" type="tel" id="profile-mobile" name="mobile" hidden />
+          </div>
+        </div>
+
+        <!-- Row 3: Industry + State -->
+        <div class="settings-field-grid">
+          <div class="field">
+            <label class="label">Primary industry</label>
+            <div class="profile-readonly-value" id="profile-industry-display">—</div>
+            <select class="select" id="profile-industry" name="industry" hidden>
+              <!-- options populated from Supabase -->
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label">Primary state</label>
+            <div class="profile-readonly-value" id="profile-state-display">—</div>
+            <select class="select" id="profile-state" name="state" hidden>
+              <!-- options populated from Supabase -->
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <!-- Row 4: User Role -->
+      <div class="settings-field-grid">
+        <div class="field">
+          <label class="label" for="profile-role">How do you want to use Rekko?</label>
+          <div class="profile-readonly-value" id="profile-role-display">—</div>
+          <select class="select" id="profile-role" name="role" hidden>
+            <option value="both">Both - Send leads and create offers</option>
+            <option value="referrer">Referrer - Send leads and earn rewards</option>
+            <option value="master">Master - Create offers and pay referrers</option>
+          </select>
+          <div class="field__hint">💡 You can change this anytime. Referrers need BSB details. Masters need a credit card.</div>
+        </div>
+      </div>
+
+          <div class="settings-card__footer" id="profile-actions">
+            <div style="display: flex; gap: var(--space-3); justify-content: flex-end;">
+              <button class="btn btn-ghost btn-sm" id="cancel-profile-btn" hidden>Cancel</button>
+              <button class="btn btn-primary btn-sm" id="save-profile-btn" hidden>Save changes</button>
+            </div>
           </div>
         </div>
 
@@ -180,34 +207,178 @@
 
           <!-- State: credential_verified — show confirmation, no CTA -->
           <div class="settings-verify-detail" id="verify-confirmed-detail" hidden>
-            ID verified on <span id="verify-confirmed-date">—</span>. Your profile shows a verified badge to everyone you refer or work with.
+            <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3);">
+              <div style="width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--color-teal-50); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-teal-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-weight: var(--font-medium); font-size: var(--text-base);">ID Verified</div>
+                <div style="font-size: var(--text-sm); color: var(--text-secondary);">
+                  <span id="verified-name">—</span> · <span id="verified-type">Government ID</span>
+                </div>
+              </div>
+            </div>
+            
+            <div style="padding-left: calc(40px + var(--space-3));">
+              <div style="font-size: var(--text-sm); color: var(--text-secondary);">
+                Verified on <span id="verify-confirmed-date">—</span>
+              </div>
+              <div style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-1);">
+                Your profile shows a verified badge to everyone you refer or work with.
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- ════════ BANK & PAYOUTS ════════ -->
-        <div class="settings-card" id="section-bank">
-          <div class="settings-card__header">
-            <div>
-              <div class="settings-card__title">Bank & payouts</div>
-              <div class="settings-card__sub">Where your referral earnings get paid out</div>
-            </div>
+      <div class="settings-card" id="section-bank">
+        <div class="settings-card__header">
+          <div>
+            <div class="settings-card__title">Bank & payouts</div>
+            <div class="settings-card__sub">Where your referral earnings get paid out</div>
+          </div>
+        </div>
+
+        <!-- Bank Account Section -->
+        <div class="bank-subsection" id="bank-account-section">
+          <div class="bank-subsection__header">
+            <div class="bank-subsection__title">💰 Bank Account</div>
+            <div class="bank-subsection__sub">For receiving payouts</div>
+            <button class="btn btn-ghost btn-sm" id="edit-bank-account-btn">+ Add bank account</button>
           </div>
 
-          <div class="settings-row">
-            <div class="settings-row__left">
-              <div class="settings-row__label">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="9" width="20" height="11" rx="1"/><path d="M2 9l10-6 10 6"/><line x1="6" y1="13" x2="6" y2="17"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="18" y1="13" x2="18" y2="17"/>
-                </svg>
-                <span id="bank-display">No bank account on file</span>
+          <div class="bank-subsection__body">
+            <!-- Display mode (read-only, same 2-column layout) -->
+            <div class="bank-subsection__display" id="bank-account-display">
+              <div class="settings-field-grid">
+                <div class="field">
+                  <label class="label bank-readonly-label">BSB</label>
+                  <div class="bank-readonly-value" id="bank-bsb-display">—</div>
+                </div>
+                <div class="field">
+                  <label class="label bank-readonly-label">Account number</label>
+                  <div class="bank-readonly-value" id="bank-account-display-value">—</div>
+                </div>
               </div>
             </div>
-            <div class="settings-row__right">
-              <button class="btn btn-ghost btn-sm" id="change-bank-btn">Add bank account</button>
+
+            <!-- Edit mode -->
+            <div class="bank-subsection__edit" id="bank-account-edit" hidden>
+              <div class="settings-field-grid">
+                <div class="field">
+                  <label class="label">BSB</label>
+                  <input class="input" type="text" id="edit-bank-bsb" placeholder="000-000" maxlength="7" />
+                  <div class="settings-bsb-hint" id="edit-bsb-bank-hint" hidden>
+                    <svg id="edit-bsb-hint-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                    <span id="edit-bsb-hint-text"></span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="label">Account number</label>
+                  <input class="input" type="text" id="edit-bank-account" placeholder="12345678" />
+                </div>
+              </div>
+              <div class="field__hint" style="font-size: var(--text-sm); color: var(--text-secondary);">
+                ✅ Verified legal name: <span id="bank-edit-legal-name" style="font-weight: var(--font-medium); color: var(--text-primary);">—</span>
+              </div>
+              <div class="bank-subsection__actions">
+                <button class="btn btn-ghost btn-sm" id="cancel-bank-account-btn">Cancel</button>
+                <button class="btn btn-primary btn-sm" id="save-bank-account-btn">Save bank account</button>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div class="settings-row">
+        <!-- Payment Method Section -->
+        <div class="bank-subsection" id="payment-method-section">
+          <div class="bank-subsection__header">
+            <div class="bank-subsection__title">💳 Payment Method</div>
+            <div class="bank-subsection__sub">For paying escrow or subscriptions</div>
+            <button class="btn btn-ghost btn-sm" id="edit-payment-method-btn">+ Add payment method</button>
+          </div>
+
+          <div class="bank-subsection__body">
+            <div class="bank-subsection__display" id="payment-method-display">
+              <!-- Empty state (shown when no card) -->
+              <div class="bank-empty-state" id="payment-method-empty">
+               
+                <div class="bank-empty-state__title">💳 No card on file</div>
+                <div class="bank-empty-state__sub">Add a credit card to top up escrow for your offers or pay subscriptions</div>
+              </div>
+              <!-- Data state (shown when card exists) -->
+              <div class="bank-data-state" id="payment-method-data" hidden>
+                <div class="bank-data-card">
+                  <div class="bank-data-row">
+                    <span class="bank-data-label">Card</span>
+                    <span class="bank-data-value" id="card-brand-display">—</span>
+                  </div>
+                  <div class="bank-data-divider"></div>
+                  <div class="bank-data-row">
+                    <span class="bank-data-label">Number</span>
+                    <span class="bank-data-value" id="card-number-display">—</span>
+                  </div>
+                  <div class="bank-data-divider"></div>
+                  <div class="bank-data-row">
+                    <span class="bank-data-label">Expires</span>
+                    <span class="bank-data-value" id="card-expiry-display">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bank-subsection__edit" id="payment-method-edit" hidden>
+              <div class="field">
+                <label class="label">Credit Card</label>
+                <div id="card-element" class="bank-card-element"></div>
+                <div class="field__hint">Visa, Mastercard, American Express accepted</div>
+              </div>
+              <div class="bank-subsection__actions">
+                <button class="btn btn-ghost btn-sm" id="cancel-payment-method-btn">Cancel</button>
+                <button class="btn btn-primary btn-sm" id="save-payment-method-btn">Save card</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wallet & Escrow Section -->
+        <div class="bank-subsection" id="wallet-escrow-section">
+          <div class="bank-subsection__header">
+            <div class="bank-subsection__title">📊 Wallet & Escrow</div>
+            <div class="bank-subsection__sub">Your available funds</div>
+          </div>
+
+          <div class="bank-subsection__body" id="wallet-escrow-body">
+            <!-- Wallet (visible for referrer and both) -->
+            <div id="wallet-section" class="bank-balance-row">
+              <div class="bank-balance-row__left">
+                <div class="bank-balance-row__label">Wallet balance</div>
+                <div class="bank-balance-row__hint">Available for withdrawal</div>
+              </div>
+              <div class="bank-balance-row__right">
+                <span class="bank-balance-row__amount wallet" id="wallet-balance-display">$0.00</span>
+                <button class="btn btn-ghost btn-sm" id="withdraw-btn">Withdraw</button>
+              </div>
+            </div>
+
+            <!-- Escrow (visible for master and both) -->
+            <div id="escrow-section" class="bank-balance-row">
+              <div class="bank-balance-row__left">
+                <div class="bank-balance-row__label">Escrow balance</div>
+                <div class="bank-balance-row__hint">For active offers</div>
+              </div>
+              <div class="bank-balance-row__right">
+                <span class="bank-balance-row__amount escrow" id="escrow-balance-display">$0.00</span>
+                <button class="btn btn-ghost btn-sm" id="topup-escrow-btn">Top up escrow</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+          <div class="settings-row" style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--border);">
             <div class="settings-row__left">
               <div class="settings-row__sub">Minimum withdrawal $20 · Fee $3.00 per withdrawal</div>
             </div>
@@ -215,21 +386,69 @@
               <a href="referring.html" class="ref-link" style="margin-left:0;">View withdrawal history →</a>
             </div>
           </div>
+
+          <!-- Trust message - subtle and gray -->
+          <div class="bank-trust-message">
+            <span>🔒 Your bank details are stored securely with Stripe. Rekko only stores the last 4 digits of your account number for display purpose only.</span>
+          </div>
+      </div>
+
+      
+      <!-- ════════ BILLING & SUBSCRIPTION ════════ -->
+      <div class="settings-card" id="section-billing">
+        <div class="settings-card__header">
+          <div>
+            <div class="settings-card__title">Billing & subscription</div>
+            <div class="settings-card__sub">Your current Rekko plan</div>
+          </div>
+          <div style="display: flex; gap: var(--space-2);">
+            <button class="btn btn-ghost btn-sm" id="compare-plans-btn">Compare plans</button>
+            <button class="btn btn-primary btn-sm" id="billing-top-btn">Upgrade</button>
+          </div>
         </div>
 
-        <!-- ════════ BILLING & SUBSCRIPTION ════════ -->
-        <div class="settings-card" id="section-billing">
-          <div class="settings-card__header">
+        <!-- Current plan card -->
+        <div class="billing-plan-card" id="billing-plan-card">
+          <div class="billing-plan-card__header">
             <div>
-              <div class="settings-card__title">Billing & subscription</div>
-              <div class="settings-card__sub">Your current Rekko plan</div>
+              <span class="billing-plan-card__tier" id="billing-tier-badge">Free</span>
+              <span class="billing-plan-card__price" id="billing-price">$0/month</span>
             </div>
-            <span class="settings-tier-badge" id="billing-tier-badge">Free tier</span>
+            <span class="billing-plan-card__status" id="billing-status">Current plan</span>
           </div>
-          <div class="settings-billing-note">
-            Upgrade options coming soon. The free tier includes 1 offer created, 1 offer promoted and a standard QR code.
+
+          <!-- Features list -->
+          <div class="billing-features" id="billing-features">
+            <!-- Populated by JavaScript -->
           </div>
+
+          <!-- Usage bar -->
+          <div class="billing-usage" id="billing-usage">
+            <div class="billing-usage__header">
+              <span class="billing-usage__label">Usage</span>
+              <span class="billing-usage__count" id="billing-usage-count">0 / 0 offers used</span>
+            </div>
+            <div class="billing-usage__bar">
+              <div class="billing-usage__bar-fill" id="billing-usage-bar" style="width: 0%;"></div>
+            </div>
+            <div class="billing-usage__hint" id="billing-usage-hint"></div>
+          </div>
+
+          <!-- Payment method -->
+          <div class="billing-payment-method" id="billing-payment-method" hidden>
+            <span class="billing-payment-method__label">Payment method:</span>
+            <span class="billing-payment-method__card" id="billing-card-display">—</span>
+          </div>
+
+          <!-- Next billing date -->
+          <div class="billing-next-billing" id="billing-next-billing" hidden>
+            <span class="billing-next-billing__label">Next billing date:</span>
+            <span class="billing-next-billing__date" id="billing-next-date">—</span>
+          </div>
+
+          <!-- Actions removed - buttons are now in header -->
         </div>
+      </div>
 
         <!-- ════════ NOTIFICATIONS ════════ -->
         <div class="settings-card" id="section-notifications">
@@ -274,6 +493,16 @@
 
           <div class="settings-row">
             <div class="settings-row__left">
+              <div class="settings-row__label">This device</div>
+              <div class="settings-row__sub">Sign out here only — other devices and trusted-device status stay intact</div>
+            </div>
+            <div class="settings-row__right">
+              <button class="btn btn-ghost btn-sm" id="logout-btn">Log out</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-row__left">
               <div class="settings-row__label">All devices</div>
               <div class="settings-row__sub">Sign out everywhere, including this device</div>
             </div>
@@ -313,7 +542,9 @@
     </div>
   </main>
 
-  <!-- ADD BANK ACCOUNT MODAL -->
+  <!-- ALL MODALS - DIRECT CHILDREN OF BODY -->
+
+    <!-- ADD BANK ACCOUNT MODAL -->
   <div class="modal-backdrop" id="modal-bank">
     <div class="modal">
       <div class="modal__header">
@@ -322,24 +553,22 @@
       </div>
 
       <div class="field__hint" style="margin-bottom: var(--space-4);">
-        Withdrawals are processed manually during early access — the team verifies each request before transfer.
+        💳 Withdrawals are processed manually during early access — the team verifies each request before transfer.
       </div>
 
-      <div class="field">
-        <label class="label">Legal name on file</label>
-        <input class="input" type="text" id="bank-legal-name-display" disabled />
-        <div class="field__hint" id="bank-legal-name-hint">Set your legal name in the Verification section above first</div>
-      </div>
-
-      <div class="field">
-        <label class="label" for="bank-account-name-input">Name on bank account</label>
-        <input class="input" type="text" id="bank-account-name-input" placeholder="Must match your legal name" />
-        <div class="field__error" id="error-bank-name-match" hidden>This doesn't match your legal name on file. Please check for typos, or update your legal name in Verification if it has changed.</div>
+      <!-- Verified legal name display (read-only, from verification) -->
+      <div style="display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-page); border-radius: var(--radius-md); border: var(--border); margin-bottom: var(--space-4);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-teal-600)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <span style="font-size: var(--text-tertiary); font-weight: var(--font-medium); color: var(--text-tertiary);">Verified legal name:</span>
+        <span id="bank-legal-name-display" style="font-weight: var(--font-medium); color: var(--text-tertiary);">—</span>
       </div>
 
       <div class="settings-field-grid">
         <div class="field">
-          <label class="label" for="bank-bsb-input">BSB</label>
+          <label class="label" for="bank-bsb-input">BSB *</label>
           <input class="input" type="text" id="bank-bsb-input" placeholder="000-000" maxlength="7" />
           <div class="settings-bsb-hint" id="bsb-bank-hint" hidden>
             <svg id="bsb-hint-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
@@ -347,7 +576,7 @@
           </div>
         </div>
         <div class="field">
-          <label class="label" for="bank-account-input">Account number</label>
+          <label class="label" for="bank-account-input">Account number *</label>
           <input class="input" type="text" id="bank-account-input" placeholder="12345678" />
         </div>
       </div>
@@ -355,6 +584,26 @@
       <div class="modal__footer">
         <button class="btn btn-ghost" data-modal-close>Cancel</button>
         <button class="btn btn-primary" id="confirm-bank-btn">Save bank account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE PLANS MODAL -->
+  <div class="modal-backdrop" id="modal-compare-plans">
+    <div class="modal modal--compare">
+      <div class="modal__header">
+        <div class="modal__title">Compare plans</div>
+        <button class="modal__close" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal__body">
+        <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-4);">
+          Choose the plan that works for you
+        </p>
+
+        <div class="compare-table" id="compare-table">
+          <!-- Populated by JavaScript -->
+        </div>
       </div>
     </div>
   </div>
@@ -408,6 +657,7 @@
       </div>
     </div>
   </div>
+
   <!-- 2FA ENABLE MODAL -->
   <div class="modal-backdrop" id="modal-2fa">
     <div class="modal modal--2fa">
@@ -441,7 +691,6 @@
           <div style="margin-top:var(--space-4);padding-top:var(--space-4);border-top:var(--border);">
             <div class="field">
               <label class="label" for="mfa-verify-code">Enter 6-digit code from your authenticator app</label>
-              <!-- NEW -->
               <div class="mfa-code-group" id="mfa-code-group">
                 <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
                 <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
@@ -476,6 +725,7 @@
             </div>
           </div>
         </div>
+      </div>
 
       <div class="modal__footer" id="modal-2fa-footer">
         <button class="btn btn-ghost" id="mfa-cancel-btn" data-modal-close>Cancel</button>
@@ -490,7 +740,7 @@
     </div>
   </div>
 
-   <!-- 2FA DISABLE MODAL — re-auth required before turning off 2FA -->
+  <!-- 2FA DISABLE MODAL — NOW A SIBLING, NOT A CHILD -->
   <div class="modal-backdrop" id="modal-disable-mfa">
     <div class="modal">
       <div class="modal__header">
@@ -498,19 +748,41 @@
         <button class="modal__close" data-modal-close aria-label="Close">✕</button>
       </div>
 
-      <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);margin-bottom:var(--space-4);">
-        Enter the current 6-digit code from your authenticator app to confirm you still hold this device.
-      </p>
+      <!-- STEP: normal code entry -->
+      <div id="disable-mfa-step-code">
+        <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);margin-bottom:var(--space-4);">
+          Enter the current 6-digit code from your authenticator app to confirm you still hold this device.
+        </p>
 
-      <div class="mfa-code-group" id="disable-mfa-code-group">
-        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
-        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
-        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
-        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
-        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
-        <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+        <div class="mfa-code-group" id="disable-mfa-code-group">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+          <input type="text" class="mfa-code-box" maxlength="1" inputmode="numeric">
+        </div>
+        <div class="field__error" id="disable-mfa-error" hidden>Incorrect code. Please try again.</div>
+
+        <div id="disable-mfa-lost-link-wrap" hidden style="text-align:center;margin-top:var(--space-3);">
+          <a href="#" id="disable-mfa-lost-link" style="font-size:var(--text-sm);color:var(--text-secondary);">Lost access to your authenticator?</a>
+        </div>
       </div>
-      <div class="field__error" id="disable-mfa-error" hidden>Incorrect code. Please try again.</div>
+
+      <!-- STEP: password fallback — only reachable on an already-trusted device -->
+      <div id="disable-mfa-step-password" hidden>
+        <p style="font-size:var(--text-base);color:var(--text-secondary);line-height:var(--leading-loose);margin-bottom:var(--space-4);">
+          This device is recognized. Confirm your password to disable 2FA without a code.
+        </p>
+        <div class="field">
+          <label class="label" for="disable-mfa-password-input">Password</label>
+          <input class="input" type="password" id="disable-mfa-password-input" autocomplete="current-password" />
+        </div>
+        <div class="field__error" id="disable-mfa-password-error" hidden>Incorrect password. Please try again.</div>
+        <div style="text-align:center;margin-top:var(--space-2);">
+          <a href="#" id="disable-mfa-back-to-code-link" style="font-size:var(--text-sm);color:var(--text-secondary);">← Use a code instead</a>
+        </div>
+      </div>
 
       <div class="modal__footer">
         <button class="btn btn-ghost" data-modal-close>Cancel</button>
@@ -522,7 +794,7 @@
   <!-- TOAST -->
   <div class="settings-toast" id="settings-toast" hidden></div>
 
-  <script type="module" src="../js/pages/settings.js"></script>
+  <script type="module" src="../js/pages/settings/settings.js"></script>
 
 </body>
 </html>

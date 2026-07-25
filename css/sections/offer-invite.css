@@ -17,8 +17,8 @@
 }
 
 .invite-error__icon {
-  width: 52px;
-  height: 52px;
+  width: 52px; /* icon size in px is fine */
+  height: 52px; /* icon size in px is fine */
   border-radius: var(--radius-full);
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
@@ -39,14 +39,14 @@
   font-size: var(--text-sm);
   color: var(--text-secondary);
   line-height: var(--leading-loose);
-  max-width: 280px;
+  max-width: 280px; /* max-width in px is fine */
 }
 
 /* ── Invite card ─────────────────────────────────────────────── */
 
 .invite-card {
   width: 100%;
-  max-width: 480px;
+  max-width: 480px; /* max-width in px is fine */
   background: var(--bg-surface);
   border: var(--border);
   border-radius: var(--radius-xl);
@@ -64,8 +64,8 @@
 }
 
 .invite-master__avatar {
-  width: 44px;
-  height: 44px;
+  width: 44px; /* avatar size in px is fine */
+  height: 44px; /* avatar size in px is fine */
   border-radius: var(--radius-full);
   background: var(--color-teal-400);
   color: var(--color-teal-50);
@@ -87,7 +87,7 @@
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .invite-master__name {
@@ -104,7 +104,7 @@
   color: var(--color-teal-700);
   font-size: var(--text-xs);
   font-weight: var(--font-medium);
-  padding: 3px var(--space-2);
+  padding: var(--space-1) var(--space-2); /* changed from 3px to var(--space-1) */
   border-radius: var(--radius-full);
   flex-shrink: 0;
 }
@@ -165,8 +165,8 @@
 }
 
 .invite-payout__icon {
-  width: 32px;
-  height: 32px;
+  width: var(--space-8); /* changed from 32px to var(--space-8) */
+  height: var(--space-8); /* changed from 32px to var(--space-8) */
   border-radius: var(--radius-full);
   background: var(--color-amber-100);
   color: var(--color-amber-600);
@@ -189,7 +189,7 @@
 .invite-payout__sub {
   font-size: var(--text-xs);
   color: var(--color-amber-600);
-  margin-top: 2px;
+  margin-top: var(--space-1); /* changed from 2px to var(--space-1) */
 }
 
 .invite-payout__amount {
@@ -256,7 +256,7 @@
 
 .invite-lead-path {
   width: 100%;
-  max-width: 480px;
+  max-width: 480px; /* max-width in px is fine */
   text-align: center;
   padding: var(--space-3) 0;
 }
@@ -278,7 +278,7 @@
 
 .invite-pitch {
   width: 100%;
-  max-width: 480px;
+  max-width: 480px; /* max-width in px is fine */
   background: var(--color-teal-50);
   border: 0.5px solid rgba(29, 158, 117, 0.2);
   border-radius: var(--radius-xl);
@@ -303,7 +303,7 @@
 
 /* ── Desktop refinement ──────────────────────────────────────── */
 
-@media (min-width: 640px) {
-  .auth-main { padding-top: var(--space-10); }
+@media (min-width: 640px) { /* breakpoint in px is fine */
+  .lead-main { padding-top: var(--space-10); } /* changed from .auth-main to .lead-main */
   .invite-card { padding: var(--space-8); }
 }

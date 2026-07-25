@@ -520,26 +520,22 @@ async function requestWithdrawal() {
   }
 
   const feeCents = 300
-  const netCents = Math.max(0, amountCents - feeCents)
 
   try {
-    await supabase.from('withdrawals').insert({
-      user_id: currentUser.id,
-      amount_cents: amountCents,
-      fee_cents: feeCents,
-      net_amount_cents: netCents,
-      bank_account_last4: currentProfile.bank_account_number_last4,
-      status: 'requested',
-      requested_at: new Date().toISOString(),
+    const { data, error } = await supabase.rpc('process_withdrawal', {
+      p_user_id: currentUser.id,
+      p_amount_cents: amountCents,
+      p_fee_cents: feeCents,
     })
+    if (error) throw error
 
-    const newBalance = wallet - amountCents
-    await supabase
-      .from('users')
-      .update({ wallet_balance_cents: newBalance })
-      .eq('id', currentUser.id)
+    const result = data?.[0]
+    if (!result?.success) {
+      showToast('Insufficient balance — please refresh and try again')
+      return
+    }
 
-    currentProfile.wallet_balance_cents = newBalance
+    currentProfile.wallet_balance_cents = result.new_balance_cents
     renderSummary()
     showToast('Withdrawal requested — processing shortly')
 

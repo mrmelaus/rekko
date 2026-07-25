@@ -52,8 +52,8 @@
 
 /* Avatar */
 .avatar {
-  width: 30px;
-  height: 30px;
+  width: var(--space-6); /* changed from 30px to var(--space-6) */
+  height: var(--space-6); /* changed from 30px to var(--space-6) */
   border-radius: var(--radius-full);
   background: var(--color-teal-400);
   color: var(--color-teal-50);

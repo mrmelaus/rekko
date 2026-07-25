@@ -139,7 +139,7 @@
   <!-- DRAWER BACKDROP -->
   <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
-  <!-- CREATE OFFER DRAWER -->
+    <!-- CREATE OFFER DRAWER -->
   <aside class="co-drawer" id="co-drawer" aria-label="Create offer">
 
     <div class="co-drawer__header">
@@ -163,140 +163,109 @@
           <label class="label" for="co-industry">Industry <span class="field__required">*</span></label>
           <select class="select" id="co-industry">
             <option value="" disabled selected>Select industry</option>
-            <optgroup label="Core">
-              <option value="mortgage">Mortgage Broking</option>
-              <option value="real_estate">Real Estate Sales</option>
-              <option value="solar">Solar Installation</option>
-              <option value="financial_planning">Financial Planning</option>
-              <option value="conveyancing">Conveyancing</option>
-              <option value="property_management">Property Management</option>
-              <option value="home_building">Home Building</option>
-              <option value="earthmoving">Earthmoving Equipment</option>
-            </optgroup>
-            <optgroup label="Extended">
-              <option value="insurance">Insurance</option>
-              <option value="accounting">Accounting and Bookkeeping</option>
-              <option value="legal">Legal Services</option>
-              <option value="trades">Construction Trades</option>
-              <option value="it">IT Support and Managed Services</option>
-              <option value="automotive">Automotive</option>
-              <option value="allied_health">Allied Health</option>
-              <option value="car_finance">Car Finance and Personal Loans</option>
-              <option value="other">Other</option>
-            </optgroup>
+            <!-- Populated from Supabase -->
           </select>
           <div class="field__error" id="co-err-industry" hidden>Please select an industry</div>
         </div>
 
         <div class="field">
-          <label class="label" for="co-trigger">What counts as a conversion <span class="field__required">*</span></label>
+          <label class="label" for="co-trigger">What counts as a valid lead? <span class="field__required">*</span></label>
           <select class="select" id="co-trigger">
-            <option value="" disabled selected>Select conversion type</option>
+            <option value="" disabled selected>Select validation type</option>
             <option value="appointment">Appointment booked</option>
             <option value="contract">Contract signed</option>
-            <option value="settlement">Loan settled</option>
+            <option value="settlement">Settlement completed</option>
             <option value="install">Install completed</option>
             <option value="engagement">Engagement letter signed</option>
             <option value="purchase">Purchase or hire agreement</option>
+            <option value="policy_issued">Policy issued</option>
+            <option value="loan_approved">Loan approved</option>
+            <option value="renewal">Renewal signed</option>
             <option value="custom">Custom</option>
           </select>
-          <div class="field__error" id="co-err-trigger" hidden>Please select a conversion type</div>
+          <div class="field__hint">This is what the referrer needs to help the lead achieve</div>
+          <div class="field__error" id="co-err-trigger" hidden>Please select a validation type</div>
         </div>
       </div>
 
       <!-- SECTION 2 — LEAD FORM -->
       <div class="co-section">
-        <div class="co-section__label">Lead form</div>
-        <div class="co-section__sub">Fields shown on the form your referrers share with leads. Core fields are always included.</div>
+          <div class="co-section__label">Lead form</div>
+          <div class="co-section__sub">Fields shown on the form your referrers share with leads. Core fields are always included.</div>
 
-        <div class="co-form-fields">
-          <div class="co-form-field co-form-field--locked">
-            <div class="co-form-field__name">Full name</div>
-            <span class="co-form-field__badge">Always on</span>
+          <div class="co-form-fields" id="co-form-fields-container">
+              <!-- Locked fields (always shown) -->
+              <div class="co-form-field co-form-field--locked">
+                  <div class="co-form-field__name">Full name</div>
+                  <span class="co-form-field__badge">Always on</span>
+              </div>
+              <div class="co-form-field co-form-field--locked">
+                  <div class="co-form-field__name">Mobile number</div>
+                  <span class="co-form-field__badge">Always on</span>
+              </div>
+              <div class="co-form-field co-form-field--locked">
+                  <div class="co-form-field__name">Email address</div>
+                  <span class="co-form-field__badge">Always on</span>
+              </div>
+              <div class="co-form-field co-form-field--locked">
+                  <div class="co-form-field__name">Suburb</div>
+                  <span class="co-form-field__badge">Always on</span>
+              </div>
+              <div class="co-form-field co-form-field--locked">
+                  <div class="co-form-field__name">State</div>
+                  <span class="co-form-field__badge">Always on</span>
+              </div>
+              <!-- Dynamic fields will be inserted here -->
           </div>
-          <div class="co-form-field co-form-field--locked">
-            <div class="co-form-field__name">Mobile number</div>
-            <span class="co-form-field__badge">Always on</span>
-          </div>
-          <div class="co-form-field co-form-field--locked">
-            <div class="co-form-field__name">Email address</div>
-            <span class="co-form-field__badge">Always on</span>
-          </div>
-          <div class="co-form-field co-form-field--locked">
-            <div class="co-form-field__name">Suburb and state</div>
-            <span class="co-form-field__badge">Always on</span>
-          </div>
-          <div class="co-form-field">
-            <div class="co-form-field__name">Loan amount</div>
-            <label class="co-toggle"><input type="checkbox" data-field="loan_amount" /><span class="co-toggle__track"></span></label>
-          </div>
-          <div class="co-form-field">
-            <div class="co-form-field__name">Property value</div>
-            <label class="co-toggle"><input type="checkbox" data-field="property_value" /><span class="co-toggle__track"></span></label>
-          </div>
-          <div class="co-form-field">
-            <div class="co-form-field__name">Budget</div>
-            <label class="co-toggle"><input type="checkbox" data-field="budget" /><span class="co-toggle__track"></span></label>
-          </div>
-          <div class="co-form-field">
-            <div class="co-form-field__name">Employment status</div>
-            <label class="co-toggle"><input type="checkbox" data-field="employment" /><span class="co-toggle__track"></span></label>
-          </div>
-          <div class="co-form-field">
-            <div class="co-form-field__name">Additional notes</div>
-            <label class="co-toggle"><input type="checkbox" data-field="notes" /><span class="co-toggle__track"></span></label>
+      
+
+          <div class="field__hint" style="margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-tertiary);">
+            Optional fields can be toggled on/off. All core fields are always included.
           </div>
         </div>
-      </div>
+    
 
       <!-- SECTION 3 — OFFER SETTINGS -->
       <div class="co-section">
         <div class="co-section__label">Offer settings</div>
 
-        <div class="co-payout-grid">
-          <div class="field">
-            <label class="label" for="co-sub-fee">Per valid submission</label>
-            <div class="co-prefix-wrap">
-              <span class="co-prefix-wrap__sym">$</span>
-              <input class="input co-prefix-wrap__input" type="number" id="co-sub-fee" placeholder="0" min="0" />
-            </div>
-            <div class="field__hint">$0 means not paid on submission</div>
-          </div>
-          <div class="field">
-            <label class="label" for="co-con-bonus">Per conversion</label>
-            <div class="co-prefix-wrap">
-              <span class="co-prefix-wrap__sym">$</span>
-              <input class="input co-prefix-wrap__input" type="number" id="co-con-bonus" placeholder="0" min="0" />
-            </div>
-            <div class="field__hint">$0 means not paid on conversion</div>
-          </div>
-        </div>
-        <div class="field__error" id="co-err-payout" hidden>At least one payout must be greater than $0</div>
-
-        <div class="co-payout-preview">
-          <div class="co-payout-preview__label">Referrer earns</div>
-          <div class="co-payout-preview__value" id="co-preview-val">Set amounts above</div>
-        </div>
-
+        <!-- Referrer Payout -->
         <div class="field">
-          <label class="label" for="co-coverage">Coverage <span class="field__required">*</span></label>
-          <select class="select" id="co-coverage">
-            <option value="" disabled selected>Select coverage</option>
-            <option value="national">National</option>
-            <option value="NSW">New South Wales</option>
-            <option value="VIC">Victoria</option>
-            <option value="QLD">Queensland</option>
-            <option value="WA">Western Australia</option>
-            <option value="SA">South Australia</option>
-            <option value="TAS">Tasmania</option>
-            <option value="ACT">Australian Capital Territory</option>
-            <option value="NT">Northern Territory</option>
-          </select>
+          <label class="label" for="co-sub-fee">Per valid lead <span class="field__required">*</span></label>
+          <div class="co-prefix-wrap">
+            <span class="co-prefix-wrap__sym">$</span>
+            <input class="input co-prefix-wrap__input" type="number" id="co-sub-fee" placeholder="0" min="0" />
+          </div>
+          <div class="field__hint">Referrer gets paid when you mark the lead as valid</div>
+          <div class="field__error" id="co-err-payout" hidden>Please enter a payout amount</div>
+        </div>
+
+        <!-- Coverage -->
+        <div class="field">
+          <label class="label">Coverage <span class="field__required">*</span></label>
+          <div style="display: flex; gap: var(--space-4); margin-bottom: var(--space-3);">
+            <label style="display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); cursor: pointer; color: var(--text-primary);">
+              <input type="radio" name="coverage-type" value="national" /> National (all states)
+            </label>
+            <label style="display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); cursor: pointer; color: var(--text-primary);">
+              <input type="radio" name="coverage-type" value="states" /> Select states
+            </label>
+          </div>
+          <div id="coverage-states-container" hidden style="margin-top: var(--space-2);">
+            <div style="display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--bg-page); border-radius: var(--radius-md); border: var(--border);">
+              <div id="coverage-states-list" style="display: flex; flex-direction: column; gap: var(--space-2); width: 100%;">
+                <!-- States populated by JavaScript -->
+              </div>
+            </div>
+            <div class="field__hint" style="margin-top: var(--space-2);">Select all states where this offer is available</div>
+          </div>
+          <input type="hidden" id="co-coverage" value="" />
           <div class="field__error" id="co-err-coverage" hidden>Please select coverage</div>
         </div>
 
+        <!-- Lead Validation Window -->
         <div class="field">
-          <label class="label" for="co-window">Conversion window <span class="field__required">*</span></label>
+          <label class="label" for="co-window">Lead validation window <span class="field__required">*</span></label>
           <select class="select" id="co-window">
             <option value="" disabled selected>Select window</option>
             <option value="30">30 days</option>
@@ -305,20 +274,34 @@
             <option value="120">120 days</option>
             <option value="180">180 days</option>
           </select>
-          <div class="field__hint">How long before a pending lead expires</div>
-          <div class="field__error" id="co-err-window" hidden>Please select a conversion window</div>
+          <div class="field__hint">How long before an unvalidated lead expires</div>
+          <div class="field__error" id="co-err-window" hidden>Please select a validation window</div>
         </div>
 
+        <!-- Pending Validation Window -->
+        <div class="field">
+          <label class="label" for="co-pending-window">Pending validation window</label>
+          <select class="select" id="co-pending-window">
+            <option value="7" selected>7 days</option>
+            <option value="14">14 days</option>
+            <option value="21">21 days</option>
+          </select>
+          <div class="field__hint">How long the referrer has to help validate the lead</div>
+        </div>
+
+        <!-- Monthly Lead Cap -->
         <div class="field">
           <label class="label" for="co-cap">Monthly lead cap <span class="co-optional">(optional)</span></label>
           <input class="input" type="number" id="co-cap" placeholder="Leave blank for unlimited" min="1" />
         </div>
 
+        <!-- Payment Notice -->
         <div class="co-payment-notice">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
           </svg>
-          Payment method: <strong>Card on file</strong> — charged automatically on each confirmed conversion
+          Payment method: <strong>Card on file</strong> — charged when a lead is marked as valid
+        </div>
         </div>
 
       </div>

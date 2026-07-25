@@ -24,11 +24,21 @@
 .input::placeholder,
 .textarea::placeholder { color: var(--text-tertiary); }
 
+/* ── Dropdown chevron — appearance:none above removes the native
+   arrow, so we add our own matching the app's stroke-icon style ── */
+.select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7270' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  padding-right: var(--space-8);
+  cursor: pointer;
+}
+
 .input:focus,
 .select:focus,
 .textarea:focus {
   border-color: var(--color-teal-400);
-  box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.12);
+  box-shadow: 0 0 0 var(--space-1) rgba(29, 158, 117, 0.12); /* changed from 3px to var(--space-1) */
 }
 
 .input:disabled,
@@ -39,7 +49,7 @@
   cursor: not-allowed;
 }
 
-.textarea { resize: vertical; min-height: 100px; }
+.textarea { resize: vertical; min-height: 100px; } /* min-height in px is acceptable */
 
 .label {
   display: block;
@@ -54,4 +64,75 @@
 .field__error { font-size: var(--text-xs); color: var(--color-danger-text); margin-top: var(--space-1); }
 
 .input--error { border-color: var(--color-danger-border); }
-.input--error:focus { box-shadow: 0 0 0 3px rgba(217, 79, 79, 0.12); }
+.input--error:focus { box-shadow: 0 0 0 var(--space-1) rgba(217, 79, 79, 0.12); } /* changed from 3px to var(--space-1) */
+
+
+
+/* ── Custom radio and checkbox styling ────────────────────────── */
+
+input[type="radio"],
+input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: var(--space-4);        /* 16px */
+    height: var(--space-4);       /* 16px */
+    border: var(--border); /* changed from 0.5px solid var(--border-color-default) */
+    border-radius: 50%;
+    background: var(--bg-surface);
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: all var(--transition-fast);
+}
+
+input[type="checkbox"] {
+    border-radius: var(--radius-sm);  /* 4px */
+}
+
+/* ── Hover state ────────────────────────────────────────────────── */
+input[type="radio"]:hover,
+input[type="checkbox"]:hover {
+    border-color: var(--text-tertiary);
+}
+
+/* ── Checked state ────────────────────────────────────────────── */
+input[type="radio"]:checked {
+    border-color: var(--color-teal-400);
+    background: var(--bg-surface);
+}
+
+input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: var(--space-2);        /* 8px */
+    height: var(--space-2);       /* 8px */
+    border-radius: 50%;
+    background: var(--color-teal-400);
+}
+
+/* ── Checkbox checked state ────────────────────────────────────── */
+input[type="checkbox"]:checked {
+    border-color: var(--color-teal-400);
+    background: var(--color-teal-400);
+}
+
+input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--bg-surface);
+    font-size: var(--text-sm);    /* 12px */
+    font-weight: var(--font-medium);
+}
+
+/* ── Focus states ────────────────────────────────────────────── */
+input[type="radio"]:focus-visible,
+input[type="checkbox"]:focus-visible {
+    outline: var(--space-1) solid var(--color-teal-200); /* changed from 2px to var(--space-1) */
+    outline-offset: var(--space-1); /* changed from 2px to var(--space-1) */
+}

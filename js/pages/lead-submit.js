@@ -28,7 +28,27 @@ async function init() {
   showState('state-loading')
 
   const params = new URLSearchParams(window.location.search)
-  const code   = params.get('r')
+  let code = params.get('r')
+
+  // If no 'r' param, try 'ref' (supports both formats)
+  if (!code) {
+    const refParam = params.get('ref')
+    if (refParam && refParam.length === 36) {
+      // It's a UUID, look up the unique_code
+      const { data: link, error } = await supabase
+        .from('referral_links')
+        .select('unique_code')
+        .eq('id', refParam)
+        .single()
+      
+      if (!error && link) {
+        code = link.unique_code
+      }
+    } else if (refParam) {
+      // It might be the unique_code directly
+      code = refParam
+    }
+  }
 
   if (!code) {
     showError('No referral code found. Please use the link shared with you.')

@@ -29,6 +29,7 @@ async function init() {
   ])
 
   bindTabBar()
+  bindFullActivityModal()
 }
 
 /* ── Avatar ──────────────────────────────────────────────────── */
@@ -283,33 +284,16 @@ async function renderActivity() {
   }
 
   empty.hidden = true
-
-  list.innerHTML = notifications.map(n => `
-    <div class="dash-activity-card">
-      <div class="dash-activity-card__dot dash-activity-card__dot--${dotTypeFor(n.type)}"></div>
-      <div class="dash-activity-card__text">${n.title}</div>
-      ${n.metadata?.amount ? `<div class="dash-activity-card__amount">${n.metadata.amount}</div>` : ''}
-      <div class="dash-activity-card__time">${relativeTime(n.created_at)}</div>
-    </div>
-  `).join('')
+  list.innerHTML = notifications.map(buildActivityRow).join('')
 }
 
-function dotTypeFor(notificationType) {
-  const map = {
-    lead_submitted:        'referring',
-    lead_validated:        'referring',
-    lead_duplicate:        'referring',
-    conversion_confirmed:  'money',
-    payout_sent:           'money',
-    withdrawal_completed:  'money',
-    withdrawal_failed:     'system',
-    offer_paused_low_balance: 'offering',
-    dispute_raised:        'system',
-    dispute_resolved:      'system',
-    sub_referrer_joined:   'offering',
-    payment_failed:        'system',
-  }
-  return map[notificationType] ?? 'system'
+function buildActivityRow(n) {
+  return `
+    <div class="dash-activity-card dash-activity-card--${n.category ?? 'account'}">
+      <div class="dash-activity-card__text">${n.title}</div>
+      ${n.metadata?.amount ? `<div class="dash-activity-card__amount">${n.metadata.amount}</div>` : ''}
+      <div class="dash-activity-card__time">${formatActivityTime(n.created_at)}</div>
+    </div>`
 }
 
 /* ── Tab bar ─────────────────────────────────────────────────── */
@@ -330,6 +314,51 @@ function bindTabBar() {
   })
 }
 
+/* ── Activity modal ─────────────────────────────────────────────────── */
+
+let fullActivityOffset = 0
+const FULL_ACTIVITY_PAGE_SIZE = 50
+
+function bindFullActivityModal() {
+  document.getElementById('view-full-activity-link')?.addEventListener('click', (e) => {
+    e.preventDefault()
+    fullActivityOffset = 0
+    document.getElementById('full-activity-list').innerHTML = ''
+    loadMoreActivity()
+    document.getElementById('modal-full-activity')?.classList.add('is-open')
+    document.body.style.overflow = 'hidden'
+  })
+
+  document.querySelectorAll('#modal-full-activity [data-modal-close]').forEach(b => {
+    b.addEventListener('click', closeFullActivityModal)
+  })
+  document.getElementById('modal-full-activity')?.addEventListener('click', (e) => {
+    if (e.target.id === 'modal-full-activity') closeFullActivityModal()
+  })
+
+  document.getElementById('load-more-activity-btn')?.addEventListener('click', loadMoreActivity)
+}
+
+function closeFullActivityModal() {
+  document.getElementById('modal-full-activity')?.classList.remove('is-open')
+  document.body.style.overflow = ''
+}
+
+async function loadMoreActivity() {
+  const { data: rows } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false })
+    .range(fullActivityOffset, fullActivityOffset + FULL_ACTIVITY_PAGE_SIZE - 1)
+
+  const list = document.getElementById('full-activity-list')
+  list.innerHTML += (rows ?? []).map(buildActivityRow).join('')
+
+  fullActivityOffset += FULL_ACTIVITY_PAGE_SIZE
+  document.getElementById('load-more-activity-btn').hidden = (rows?.length ?? 0) < FULL_ACTIVITY_PAGE_SIZE
+}
+
 /* ── Helpers ─────────────────────────────────────────────────── */
 
 function initialsOf(name) {
@@ -342,15 +371,25 @@ function setEl(id, value) {
   if (el) el.textContent = value
 }
 
-function relativeTime(isoString) {
-  const diffMs = Date.now() - new Date(isoString).getTime()
+function formatActivityTime(isoString) {
+  const date   = new Date(isoString)
+  const diffMs = Date.now() - date.getTime()
   const mins   = Math.floor(diffMs / 60000)
-  if (mins < 60)   return `${mins} min${mins !== 1 ? 's' : ''} ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24)  return `${hours} hr${hours !== 1 ? 's' : ''} ago`
-  const days = Math.floor(hours / 24)
-  return `${days} day${days !== 1 ? 's' : ''} ago`
+  const hours  = Math.floor(mins / 60)
+  const days   = Math.floor(hours / 24)
+
+  if (mins < 1)   return 'Just now'
+  if (mins < 60)  return `${mins} min${mins !== 1 ? 's' : ''} ago`
+  if (hours < 24) return `${hours} hr${hours !== 1 ? 's' : ''} ago`
+  if (days < 7)   return `${days} day${days !== 1 ? 's' : ''} ago`
+
+  return date.toLocaleString('en-AU', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  })
 }
+
+
 
 /* ── Run ─────────────────────────────────────────────────────── */
 
